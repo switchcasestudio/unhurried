@@ -19,20 +19,23 @@
  *   1.2.0 to 1.2.2 it is found in its card (a column styled Card).
  * - The RSS button of the footer's newsletter row and of the Newsletter band
  *   (unhurried-footer-newsletter__rss; a feed button in an unhurried-signup
- *   column, both since 1.2.0) gives way to the newsletter plugin's form once
- *   one is active.
+ *   column, both since 1.2.0), and a 1.1 band's Ask for the letter button,
+ *   give way to the newsletter plugin's form once one is active.
  *
- * Only the theme's own button gives way: Email us while it still mails the
- * placeholder address, hello@example.com (example.com is reserved and takes
- * no mail), and an RSS button while it still links the site's feed. A button
- * whose link the owner set is theirs and stays.
+ * Only the theme's own button gives way, as the theme saved it: its words,
+ * and its address (Email us and Ask for the letter mail hello@example.com, a
+ * reserved domain that takes no mail; RSS links the site's feed). A button
+ * the owner changed is theirs and stays. Where the card, the band or the
+ * footer already holds a form the owner put there, no second one is added:
+ * an Email us or Ask for the letter button the theme left there goes (it
+ * mails nobody), an RSS button stays (it works).
  *
  * Nothing saved is changed: all of this happens when a page is shown, so a
- * page edited later keeps the marker or slot, and an owner who replaces the
- * button or its link replaces the marker with it. A plain "#" saved by
- * Unhurried 1.2.0 to 1.2.2 cannot be told from one an owner chose, so it is
- * left as it is; About Unhurried lists the pages that hold one
- * (unhurried_dead_buttons()).
+ * page edited later keeps the marker or slot. About Unhurried lists buttons
+ * waiting for a page (and lets the owner name a page at another address),
+ * offers to write resolved addresses into the pages for good, and lists
+ * buttons at a plain "#", which 1.2.0 to 1.2.2 saved and which cannot be
+ * told from an owner's own.
  *
  * @package Unhurried
  * @author  Moses Atia Poston, Switch Case Studio
@@ -205,6 +208,8 @@ if ( ! function_exists( 'unhurried_drop_empty_buttons' ) ) :
 endif;
 add_filter( 'render_block_core/buttons', 'unhurried_drop_empty_buttons', 10, 2 );
 
+/* ── Slots: a form or signup where the theme left a stand-in ─────────────── */
+
 if ( ! function_exists( 'unhurried_slot_block' ) ) :
 	/**
 	 * The first block of some block markup, parsed, for a slot to show.
@@ -248,26 +253,77 @@ if ( ! function_exists( 'unhurried_button_href' ) ) :
 	 */
 	function unhurried_button_href( $button ) {
 		$html = isset( $button['blockName'], $button['innerHTML'] ) && 'core/button' === $button['blockName'] ? (string) $button['innerHTML'] : '';
-		return preg_match( '/<a\b[^>]*\bhref="([^"]*)"/', $html, $match ) ? html_entity_decode( $match[1], ENT_QUOTES ) : '';
+		if ( '' === $html || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return '';
+		}
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$href = $tags->next_tag( 'A' ) ? $tags->get_attribute( 'href' ) : '';
+		return is_string( $href ) ? trim( $href ) : '';
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_button_words' ) ) :
+	/**
+	 * The words a parsed Button block shows.
+	 *
+	 * @since 1.2.3
+	 * @param array $button Parsed core/button block.
+	 * @return string
+	 */
+	function unhurried_button_words( $button ) {
+		$html = isset( $button['innerHTML'] ) ? (string) $button['innerHTML'] : '';
+		return trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES ) ) );
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_theme_button' ) ) :
+	/**
+	 * Which of the theme's stand-in buttons a row of buttons is, as the theme
+	 * saved it: one button with the theme's words and address.
+	 *
+	 * - 'mail': Email us, mailing hello@example.com (the Contact card, 1.2.0 on);
+	 * - 'letter': Ask for the letter, mailing hello@example.com with the subject
+	 *   The letter (the Newsletter band of 1.1);
+	 * - 'rss': Subscribe by RSS, linking the site's feed (footer and band, 1.2.0 on).
+	 *
+	 * @since 1.2.3
+	 * @param array $row Parsed core/buttons block.
+	 * @return string The kind, or '' for anything else (an owner's button among them).
+	 */
+	function unhurried_theme_button( $row ) {
+		if ( ! isset( $row['blockName'] ) || 'core/buttons' !== $row['blockName'] || empty( $row['innerBlocks'] ) || 1 !== count( $row['innerBlocks'] ) ) {
+			return '';
+		}
+		$button = $row['innerBlocks'][0];
+		$href   = unhurried_button_href( $button );
+		$words  = unhurried_button_words( $button );
+		$said   = static function ( $english, $translated ) use ( $words ) {
+			return $words === $english || $words === $translated;
+		};
+		if ( 'mailto:hello@example.com' === strtolower( $href ) && $said( 'Email us', __( 'Email us', 'unhurried' ) ) ) {
+			return 'mail';
+		}
+		if ( 'mailto:hello@example.com?subject=the%20letter' === strtolower( $href ) && $said( 'Ask for the letter', __( 'Ask for the letter', 'unhurried' ) ) ) {
+			return 'letter';
+		}
+		if ( unhurried_is_feed_link( $href ) && $said( 'Subscribe by RSS', __( 'Subscribe by RSS', 'unhurried' ) ) ) {
+			return 'rss';
+		}
+		return '';
 	}
 endif;
 
 if ( ! function_exists( 'unhurried_is_mail_placeholder' ) ) :
 	/**
-	 * Whether a row of buttons is the Contact card's own Email us: one button
-	 * that still mails the placeholder address the theme saves,
-	 * hello@example.com (example.com is reserved and takes no mail). An owner
-	 * who set an address made the button theirs.
+	 * Whether a row of buttons is the Contact card's own Email us, as the
+	 * theme saved it (unhurried_theme_button()).
 	 *
 	 * @since 1.2.3
 	 * @param array $buttons Parsed core/buttons block.
 	 * @return bool
 	 */
 	function unhurried_is_mail_placeholder( $buttons ) {
-		if ( empty( $buttons['innerBlocks'] ) || 1 !== count( $buttons['innerBlocks'] ) ) {
-			return false;
-		}
-		return 'mailto:hello@example.com' === strtolower( unhurried_button_href( $buttons['innerBlocks'][0] ) );
+		return 'mail' === unhurried_theme_button( $buttons );
 	}
 endif;
 
@@ -298,73 +354,274 @@ if ( ! function_exists( 'unhurried_is_feed_link' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'unhurried_holds_form' ) ) :
+	/**
+	 * Whether a parsed block, or anything in it, is a form someone placed:
+	 * a form plugin's block (Contact Form 7, WPForms, Jetpack, Newsletter and
+	 * other form, contact or subscription blocks), a known form shortcode, or
+	 * a form element in a Custom HTML or Shortcode block. A search box is not
+	 * counted.
+	 *
+	 * @since 1.2.3
+	 * @param array $block Parsed block.
+	 * @return bool
+	 */
+	function unhurried_holds_form( $block ) {
+		$name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+		if ( 'core/search' === $name ) {
+			return false;
+		}
+		if ( '' !== $name && 0 !== strpos( $name, 'core/' ) && preg_match( '#(^|[/-])(forms?|contact-form|subscriptions?|subscribe|newsletter|signup|optin)([/-]|$)#', $name ) ) {
+			return true;
+		}
+		$html = isset( $block['innerHTML'] ) ? (string) $block['innerHTML'] : '';
+		if ( '' !== trim( $html ) ) {
+			if ( preg_match( '/\[(contact-form-7|contact-form|wpcf7|wpforms|newsletter_form|newsletter|jetpack_subscription_form|jetpack_subscribe|gravityforms?|ninja_forms?|formidable|forminator_form|fluentform|mc4wp_form|mailpoet_form|everest_form)[\s\]]/i', $html ) ) {
+				return true;
+			}
+			if ( false !== stripos( $html, '<form' ) && class_exists( 'WP_HTML_Tag_Processor' ) ) {
+				$tags = new WP_HTML_Tag_Processor( $html );
+				while ( $tags->next_tag( 'FORM' ) ) {
+					$role  = (string) $tags->get_attribute( 'role' );
+					$class = (string) $tags->get_attribute( 'class' );
+					if ( 'search' !== strtolower( $role ) && false === stripos( $class, 'search' ) ) {
+						return true;
+					}
+				}
+			}
+		}
+		foreach ( isset( $block['innerBlocks'] ) ? (array) $block['innerBlocks'] : array() as $inner ) {
+			if ( unhurried_holds_form( $inner ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_find_stand_ins' ) ) :
+	/**
+	 * The theme's stand-in rows in a tree of parsed blocks, with what each
+	 * needs: its kind ('contact' or 'newsletter'), the button it holds
+	 * (unhurried_theme_button(), '' when the owner changed it), the path to
+	 * the row (indexes into innerBlocks), the path to its container, and the
+	 * path to its scope: the Card column it sits in (Contact), the band
+	 * (signup column, its columns and the group around them) or the whole
+	 * tree (the footer's newsletter row: the footer).
+	 *
+	 * @since 1.2.3
+	 * @param array $node      Parsed block.
+	 * @param int[] $path      Path to $node.
+	 * @param array $ancestors Ancestors of $node, nearest last: each array( 'path' => int[], 'block' => array ).
+	 * @return array[]
+	 */
+	function unhurried_find_stand_ins( $node, $path = array(), $ancestors = array() ) {
+		$found = array();
+		if ( empty( $node['innerBlocks'] ) ) {
+			return $found;
+		}
+		$name   = isset( $node['blockName'] ) ? (string) $node['blockName'] : '';
+		$card   = 'core/column' === $name && unhurried_has_class( $node, 'is-style-card' );
+		$row    = 'core/group' === $name && unhurried_has_class( $node, 'unhurried-footer-newsletter' );
+		$signup = 'core/column' === $name && unhurried_has_class( $node, 'unhurried-signup' );
+		$self   = array(
+			'path'  => $path,
+			'block' => $node,
+		);
+		$chain  = array_merge( $ancestors, array( $self ) );
+		foreach ( $node['innerBlocks'] as $i => $inner ) {
+			$here = array_merge( $path, array( $i ) );
+			if ( isset( $inner['blockName'] ) && 'core/buttons' === $inner['blockName'] ) {
+				$button = unhurried_theme_button( $inner );
+				$slot   = unhurried_has_class( $inner, 'unhurried-form-slot' );
+				if ( $slot || ( $card && 'mail' === $button ) ) {
+					// The Card column it sits in, else its container.
+					$scope = $path;
+					foreach ( array_reverse( $chain ) as $up ) {
+						if ( isset( $up['block']['blockName'] ) && 'core/column' === $up['block']['blockName'] && unhurried_has_class( $up['block'], 'is-style-card' ) ) {
+							$scope = $up['path'];
+							break;
+						}
+					}
+					$found[] = array(
+						'kind'      => 'contact',
+						'button'    => 'mail' === $button ? 'mail' : '',
+						'row'       => $here,
+						'container' => $path,
+						'scope'     => $scope,
+					);
+					continue;
+				}
+				$footer_rss = $row && 'rss' === $button && unhurried_has_class( $inner['innerBlocks'][0], 'unhurried-footer-newsletter__rss' );
+				$band_own   = $signup && in_array( $button, array( 'rss', 'letter' ), true );
+				if ( $footer_rss || $band_own ) {
+					// The footer: the whole tree. The band: the group around its columns.
+					$scope = array();
+					if ( $band_own ) {
+						$scope = $path;
+						$count = count( $chain );
+						if ( $count >= 3 && 'core/group' === ( isset( $chain[ $count - 3 ]['block']['blockName'] ) ? $chain[ $count - 3 ]['block']['blockName'] : '' ) ) {
+							$scope = $chain[ $count - 3 ]['path'];
+						} elseif ( $count >= 2 ) {
+							$scope = $chain[ $count - 2 ]['path'];
+						}
+					}
+					$found[] = array(
+						'kind'      => 'newsletter',
+						'button'    => $button,
+						'footer'    => $footer_rss,
+						'row'       => $here,
+						'container' => $path,
+						'scope'     => $scope,
+					);
+					continue;
+				}
+			}
+			$found = array_merge( $found, unhurried_find_stand_ins( $inner, $here, $chain ) );
+		}
+		return $found;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_block_at' ) ) :
+	/**
+	 * The parsed block at a path in a tree.
+	 *
+	 * @since 1.2.3
+	 * @param array $tree Parsed block.
+	 * @param int[] $path Indexes into innerBlocks.
+	 * @return array
+	 */
+	function unhurried_block_at( $tree, $path ) {
+		foreach ( $path as $i ) {
+			$tree = $tree['innerBlocks'][ $i ];
+		}
+		return $tree;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_block_put' ) ) :
+	/**
+	 * Puts a parsed block at a path in a tree, or, given null, takes the block
+	 * at that path out (with its place in the parent's innerContent).
+	 *
+	 * @since 1.2.3
+	 * @param array      $tree  Parsed block.
+	 * @param int[]      $path  Indexes into innerBlocks; never empty.
+	 * @param array|null $block The block to put there, or null.
+	 * @return array The tree.
+	 */
+	function unhurried_block_put( $tree, $path, $block ) {
+		$i = array_shift( $path );
+		if ( $path ) {
+			$tree['innerBlocks'][ $i ] = unhurried_block_put( $tree['innerBlocks'][ $i ], $path, $block );
+			return $tree;
+		}
+		if ( null !== $block ) {
+			$tree['innerBlocks'][ $i ] = $block;
+			return $tree;
+		}
+		// Out: the block, and the n-th null in innerContent, which stands for it.
+		array_splice( $tree['innerBlocks'], $i, 1 );
+		$seen = -1;
+		foreach ( $tree['innerContent'] as $at => $chunk ) {
+			if ( null === $chunk && ++$seen === $i ) {
+				array_splice( $tree['innerContent'], $at, 1 );
+				break;
+			}
+		}
+		return $tree;
+	}
+endif;
+
 if ( ! function_exists( 'unhurried_fill_slots' ) ) :
 	/**
 	 * Shows a form where the theme left a stand-in for one, once there is one.
 	 *
-	 * - The Contact card's Email us (unhurried_is_mail_placeholder()), in its
-	 *   slot (the class unhurried-form-slot, since 1.2.3) or in its card (a
-	 *   column styled Card, as 1.2.0 to 1.2.2 saved it), gives way to the
-	 *   first form of Contact Form 7 or WPForms (unhurried_contact_form()).
-	 * - In the footer's newsletter row (unhurried-footer-newsletter) and in a
-	 *   Newsletter band's column (unhurried-signup), the RSS button the theme
-	 *   placed gives way to the newsletter plugin's form
-	 *   (unhurried_newsletter_form()), and the footer's line about feed
-	 *   readers to its line about email, while both are still the theme's.
+	 * Runs on each top-level block before it is shown (posts, templates,
+	 * template parts and patterns each start their own tree), so each stand-in
+	 * is seen with its card, band or footer around it. For each:
 	 *
-	 * Runs before the block is rendered, on the block as saved; the saved page
-	 * does not change.
+	 * - Where its card (or band, or footer) already holds a form someone put
+	 *   there, no second one is added. The theme's Email us or Ask for the
+	 *   letter button then goes, since it mails nobody; an RSS button stays.
+	 * - Else, while it is still the theme's button, it gives way to the first
+	 *   Contact Form 7 or WPForms form (unhurried_contact_form()), or to the
+	 *   newsletter plugin's form (unhurried_newsletter_form()), with the
+	 *   footer's line about feed readers becoming its line about email.
+	 *
+	 * The saved page does not change.
 	 *
 	 * @since 1.2.3
-	 * @param array $parsed_block Parsed block.
+	 * @param array         $parsed_block Parsed block.
+	 * @param array         $source_block The block as parsed, before filters.
+	 * @param WP_Block|null $parent_block The block it sits in, or null at the top.
 	 * @return array
 	 */
-	function unhurried_fill_slots( $parsed_block ) {
-		$name = isset( $parsed_block['blockName'] ) ? (string) $parsed_block['blockName'] : '';
-		if ( 'core/buttons' === $name && unhurried_has_class( $parsed_block, 'unhurried-form-slot' ) ) {
-			$form = unhurried_is_mail_placeholder( $parsed_block ) ? unhurried_slot_block( unhurried_contact_form() ) : null;
+	function unhurried_fill_slots( $parsed_block, $source_block = array(), $parent_block = null ) {
+		if ( null !== $parent_block || empty( $parsed_block['blockName'] ) ) {
+			return $parsed_block;
+		}
+		if ( 'core/buttons' === $parsed_block['blockName'] && unhurried_has_class( $parsed_block, 'unhurried-form-slot' ) ) {
+			// A slot left at the top of a page, with no card around it: the page is its scope.
+			$post = get_post();
+			$page = $post ? parse_blocks( (string) $post->post_content ) : array();
+			$held = false;
+			foreach ( $page as $block ) {
+				$held = $held || unhurried_holds_form( $block );
+			}
+			if ( $held ) {
+				return 'mail' === unhurried_theme_button( $parsed_block ) ? unhurried_empty_block() : $parsed_block;
+			}
+			$form = 'mail' === unhurried_theme_button( $parsed_block ) ? unhurried_slot_block( unhurried_contact_form() ) : null;
 			return $form ? $form : $parsed_block;
 		}
-		if ( 'core/column' === $name && unhurried_has_class( $parsed_block, 'is-style-card' ) && ! empty( $parsed_block['innerBlocks'] ) ) {
-			foreach ( $parsed_block['innerBlocks'] as $i => $inner ) {
-				if ( isset( $inner['blockName'] ) && 'core/buttons' === $inner['blockName'] && unhurried_is_mail_placeholder( $inner ) ) {
-					$form = unhurried_slot_block( unhurried_contact_form() );
-					if ( $form ) {
-						$parsed_block['innerBlocks'][ $i ] = $form;
-					}
-					break;
+		$stand_ins = unhurried_find_stand_ins( $parsed_block );
+		// Last first, so a row taken out leaves the paths of the earlier ones as they are.
+		foreach ( array_reverse( $stand_ins ) as $spot ) {
+			$held = unhurried_holds_form( unhurried_block_at( $parsed_block, $spot['scope'] ) );
+			if ( $held ) {
+				if ( in_array( $spot['button'], array( 'mail', 'letter' ), true ) ) {
+					$parsed_block = unhurried_block_put( $parsed_block, $spot['row'], null );
 				}
-			}
-			return $parsed_block;
-		}
-		$footer = 'core/group' === $name && unhurried_has_class( $parsed_block, 'unhurried-footer-newsletter' );
-		$band   = 'core/column' === $name && unhurried_has_class( $parsed_block, 'unhurried-signup' );
-		if ( ( ! $footer && ! $band ) || empty( $parsed_block['innerBlocks'] ) ) {
-			return $parsed_block;
-		}
-		foreach ( $parsed_block['innerBlocks'] as $i => $inner ) {
-			if ( ! isset( $inner['blockName'] ) || 'core/buttons' !== $inner['blockName'] || empty( $inner['innerBlocks'] ) || 1 !== count( $inner['innerBlocks'] ) ) {
 				continue;
 			}
-			$button = $inner['innerBlocks'][0];
-			$is_rss = unhurried_is_feed_link( unhurried_button_href( $button ) ) && ( ! $footer || unhurried_has_class( $button, 'unhurried-footer-newsletter__rss' ) );
-			if ( ! $is_rss ) {
+			if ( '' === $spot['button'] ) {
 				continue;
 			}
-			$form = unhurried_slot_block( unhurried_newsletter_form() );
+			$form = unhurried_slot_block( 'contact' === $spot['kind'] ? unhurried_contact_form() : unhurried_newsletter_form() );
 			if ( ! $form ) {
-				return $parsed_block;
+				continue;
 			}
-			$parsed_block['innerBlocks'][ $i ] = $form;
-			if ( $footer ) {
-				$parsed_block = unhurried_swap_footer_line( $parsed_block );
+			$parsed_block = unhurried_block_put( $parsed_block, $spot['row'], $form );
+			if ( ! empty( $spot['footer'] ) ) {
+				$parsed_block = $spot['container']
+					? unhurried_block_put( $parsed_block, $spot['container'], unhurried_swap_footer_line( unhurried_block_at( $parsed_block, $spot['container'] ) ) )
+					: unhurried_swap_footer_line( $parsed_block );
 			}
-			return $parsed_block;
 		}
 		return $parsed_block;
 	}
 endif;
-add_filter( 'render_block_data', 'unhurried_fill_slots' );
+add_filter( 'render_block_data', 'unhurried_fill_slots', 10, 3 );
+
+if ( ! function_exists( 'unhurried_empty_block' ) ) :
+	/**
+	 * A parsed block that shows nothing, to stand where a block is left out.
+	 *
+	 * @since 1.2.3
+	 * @return array
+	 */
+	function unhurried_empty_block() {
+		return array(
+			'blockName'    => 'core/html',
+			'attrs'        => array(),
+			'innerBlocks'  => array(),
+			'innerHTML'    => '',
+			'innerContent' => array( '' ),
+		);
+	}
+endif;
 
 if ( ! function_exists( 'unhurried_swap_footer_line' ) ) :
 	/**
