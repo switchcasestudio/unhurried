@@ -574,10 +574,11 @@ if ( ! function_exists( 'unhurried_admin_notices' ) ) :
 					<?php
 					/* translators: 1: Steps done, 2: Steps in total. */
 					printf( esc_html__( 'A short checklist takes your site from empty to finished: each page opens ready-made, and you publish it. %1$d of %2$d steps done.', 'unhurried' ), (int) $shown['done'], (int) $shown['total'] );
-					if ( ! empty( $shown['optional'] ) ) {
+					$optional = (int) $shown['optional'];
+					if ( $optional ) {
 						echo ' ';
 						/* translators: %s: Number of optional steps. */
-						echo esc_html( sprintf( _n( '%s more step is optional.', '%s more steps are optional.', (int) $shown['optional'], 'unhurried' ), number_format_i18n( (int) $shown['optional'] ) ) );
+						echo esc_html( sprintf( _n( '%s more step is optional.', '%s more steps are optional.', $optional, 'unhurried' ), number_format_i18n( $optional ) ) );
 					}
 					?>
 					</p>

@@ -239,7 +239,8 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 	 * The checklist. Each step: id, title, text, done (true, false or null
 	 * for optional), actions (label, url, primary) and, since 1.2.2, guide
 	 * (section, the id of a section of the setup guide, and label, the link's
-	 * words, which say what the reader finds there).
+	 * words, which say what the reader finds there; since 1.2.3 also anchor,
+	 * the id of the step's own part of that section, which the link opens).
 	 *
 	 * @since 1.2.0
 	 * @return array[]
@@ -345,7 +346,8 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'id'      => 'identity',
 				'guide'   => array(
 					'section' => 'homepage',
-					'label'   => __( 'Setup guide: the whole checklist, in order', 'unhurried' ),
+					'label'   => __( 'Setup guide: your site\'s title and tagline', 'unhurried' ),
+					'anchor'  => 'name-your-site',
 				),
 				'title'   => __( 'Name your site', 'unhurried' ),
 				'text'    => __( 'The site title becomes the giant footer wordmark; the tagline leads the footer and the marquee.', 'unhurried' ),
@@ -363,6 +365,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'guide'   => array(
 					'section' => 'homepage',
 					'label'   => __( 'Setup guide: the homepage, screen by screen', 'unhurried' ),
+					'anchor'  => 'create-your-homepage',
 				),
 				'title'   => __( 'Create your homepage', 'unhurried' ),
 				'text'    => __( 'Opens a new page with the full homepage layout and the Ground template already chosen. Publish it, then make it the homepage in Reading settings.', 'unhurried' ),
@@ -385,6 +388,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'guide'   => array(
 					'section' => 'homepage',
 					'label'   => __( 'Setup guide: the Journal page and Reading settings', 'unhurried' ),
+					'anchor'  => 'give-your-posts-a-page',
 				),
 				'title'   => __( 'Give your posts a page', 'unhurried' ),
 				'text'    => __( 'Create an empty page called Journal (or Blog) and pick it as the Posts page in Reading settings. The theme adds the topic chips, search and grid.', 'unhurried' ),
@@ -406,7 +410,8 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'id'      => 'pages',
 				'guide'   => array(
 					'section' => 'homepage',
-					'label'   => __( 'Setup guide: which order to make your pages in', 'unhurried' ),
+					'label'   => __( 'Setup guide: making and publishing your pages', 'unhurried' ),
+					'anchor'  => 'add-your-pages',
 				),
 				'title'   => __( 'Add your pages', 'unhurried' ),
 				'text'    => __( 'Each one opens ready-made, with its layout and template. Edit the words and photos, then publish. A page called Contact also turns on the header button. Make them in any order: a button to a page you have not published yet stays hidden from visitors, and appears once you publish that page.', 'unhurried' ),
@@ -418,6 +423,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'guide'   => array(
 					'section' => 'homepage',
 					'label'   => __( 'Setup guide: service groups and their pages', 'unhurried' ),
+					'anchor'  => 'group-your-services',
 				),
 				'title'   => __( 'Group your services', 'unhurried' ),
 				'text'    => __( 'Give each kind of service a page under Services, and each service a page under its kind (Page settings, Parent), for addresses like /services/design/identity/. Services and each group list the pages under them as cards, with breadcrumbs back up; the excerpt and featured image fill each card.', 'unhurried' ),
@@ -435,7 +441,8 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'id'      => 'menu',
 				'guide'   => array(
 					'section' => 'homepage',
-					'label'   => __( 'Setup guide: the whole checklist, in order', 'unhurried' ),
+					'label'   => __( 'Setup guide: your menu, screen by screen', 'unhurried' ),
+					'anchor'  => 'set-your-menu',
 				),
 				'title'   => __( 'Set your menu', 'unhurried' ),
 				'text'    => __( 'Choose which pages appear in the header and the footer, and drag them into order. Keep it to the pages people look for; a dropdown only where pages truly belong together, such as Services and its groups.', 'unhurried' ),
@@ -452,7 +459,8 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'id'      => 'social',
 				'guide'   => array(
 					'section' => 'homepage',
-					'label'   => __( 'Setup guide: the whole checklist, in order', 'unhurried' ),
+					'label'   => __( 'Setup guide: your profiles in the footer', 'unhurried' ),
+					'anchor'  => 'add-your-social-profiles',
 				),
 				'title'   => __( 'Add your social profiles', 'unhurried' ),
 				'text'    => __( 'Select each footer icon and paste your profile address. Icons you leave empty stay hidden from visitors.', 'unhurried' ),
@@ -468,8 +476,9 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 			array(
 				'id'      => 'newsletter',
 				'guide'   => array(
-					'section' => 'plugins',
-					'label'   => __( 'Setup guide: the Newsletter plugin, and when to install it', 'unhurried' ),
+					'section' => 'homepage',
+					'label'   => __( 'Setup guide: installing Newsletter', 'unhurried' ),
+					'anchor'  => 'collect-newsletter-signups',
 				),
 				'title'   => __( 'Collect newsletter signups', 'unhurried' ),
 				'text'    => __( 'The free Newsletter plugin keeps subscribers in your own WordPress. Once it is active, its form takes the place of the RSS button in the footer and in Newsletter bands, whenever they were made.', 'unhurried' ),
@@ -479,8 +488,9 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 			array(
 				'id'      => 'forms',
 				'guide'   => array(
-					'section' => 'plugins',
-					'label'   => __( 'Setup guide: Contact Form 7 and WPForms Lite, and when to install them', 'unhurried' ),
+					'section' => 'homepage',
+					'label'   => __( 'Setup guide: Contact Form 7 or WPForms Lite, and a first form', 'unhurried' ),
+					'anchor'  => 'take-messages',
 				),
 				'title'   => __( 'Take messages', 'unhurried' ),
 				'text'    => __( 'The Contact page\'s card shows your first form, styled to match, in place of its Email us button once there is a form, whenever the page was made. An Email us button you gave your own address stays. Contact Form 7 makes a form the first time it is activated, and not again once that form is deleted; WPForms Lite starts with none.', 'unhurried' ),
@@ -490,8 +500,9 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 			array(
 				'id'      => 'look',
 				'guide'   => array(
-					'section' => 'styles',
-					'label'   => __( 'Setup guide: the 20 looks, and how to switch', 'unhurried' ),
+					'section' => 'homepage',
+					'label'   => __( 'Setup guide: where to pick a look', 'unhurried' ),
+					'anchor'  => 'pick-a-look',
 				),
 				'title'   => __( 'Pick a look', 'unhurried' ),
 				'text'    => __( 'Try the color and paper styles. Switching never moves your content.', 'unhurried' ),
@@ -584,12 +595,13 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 					<?php foreach ( $dead as $dead_page ) : ?>
 					<li>
 						<?php
+						$dead_count = (int) $dead_page['count'];
 						echo wp_kses(
 							sprintf(
 								/* translators: 1: Page title, linked to the editor, 2: Number of buttons. */
-								_n( '%1$s: %2$s button', '%1$s: %2$s buttons', (int) $dead_page['count'], 'unhurried' ),
+								_n( '%1$s: %2$s button', '%1$s: %2$s buttons', $dead_count, 'unhurried' ),
 								'<a href="' . esc_url( $dead_page['edit'] ) . '">' . esc_html( $dead_page['title'] ) . '</a>',
-								esc_html( number_format_i18n( (int) $dead_page['count'] ) )
+								esc_html( number_format_i18n( $dead_count ) )
 							),
 							array( 'a' => array( 'href' => array() ) )
 						);
@@ -664,46 +676,21 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 	}
 endif;
 
-if ( ! function_exists( 'unhurried_guide_step_anchor' ) ) :
-	/**
-	 * The setup guide's anchor for one checklist step, inside its section.
-	 *
-	 * Empty until the guide on unhurried.skin has an anchor per step: a step's
-	 * link then opens its section. The anchors are filled in here once the
-	 * live guide carries them, never before, so no link leads to an anchor
-	 * that is not there.
-	 *
-	 * @since 1.2.3
-	 * @param string $step_id A step's id, e.g. 'home'.
-	 * @return string The anchor's id, or ''.
-	 */
-	function unhurried_guide_step_anchor( $step_id ) {
-		$anchors = array();
-		/**
-		 * Filters the setup guide's anchors for the checklist's steps.
-		 *
-		 * @since 1.2.3
-		 * @param string[] $anchors Step id => anchor id on the guide page. Empty: each step links to its section.
-		 */
-		$anchors = (array) apply_filters( 'unhurried_guide_step_anchors', $anchors );
-		return isset( $anchors[ $step_id ] ) ? sanitize_key( (string) $anchors[ $step_id ] ) : '';
-	}
-endif;
-
 if ( ! function_exists( 'unhurried_guide_step_url' ) ) :
 	/**
-	 * The setup guide's address for one checklist step: its own anchor when
-	 * the guide has one (unhurried_guide_step_anchor()), else its section.
+	 * The setup guide's address for one checklist step: the step's own part
+	 * of the guide (its guide anchor, e.g. #take-messages), or, for a step
+	 * without one (a child theme's), its section.
 	 *
 	 * @since 1.2.3
 	 * @param array $step A step from unhurried_setup_steps().
 	 * @return string Not escaped.
 	 */
 	function unhurried_guide_step_url( $step ) {
-		$anchor = isset( $step['id'] ) ? unhurried_guide_step_anchor( (string) $step['id'] ) : '';
-		if ( '' === $anchor ) {
-			$anchor = isset( $step['guide']['section'] ) ? (string) $step['guide']['section'] : '';
+		$guide = isset( $step['guide'] ) && is_array( $step['guide'] ) ? $step['guide'] : array();
+		if ( ! empty( $guide['anchor'] ) ) {
+			return unhurried_guide_url( (string) $guide['anchor'] );
 		}
-		return unhurried_guide_url( $anchor );
+		return unhurried_guide_url( isset( $guide['section'] ) ? (string) $guide['section'] : '' );
 	}
 endif;

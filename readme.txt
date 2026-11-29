@@ -33,7 +33,7 @@ The theme includes:
 * Two header patterns: centered title, and quiet (no navigation).
 * A journal with breadcrumbs, topic chips, a posts-only search, reading time, related posts, an author box and a reading progress bar, plus a Topics directory page pattern and a long-form Essay pattern.
 * An opening hours card, a newsletter band, a names strip for stockists or press, story rows, a gift card, a map and directions section (a drawn map, or a live Google map with a free plugin, see Live Google map below), a quiet footer, and a footer with visit details for your address and email.
-* An About Unhurried screen under Appearance, with the setup checklist, credits, a short list of plugins that fit, and a note about Unhurried Pro, the paid child theme that styles WooCommerce. The screen links to the setup guide at https://unhurried.skin/wordpress/guide/, and each checklist step to its section of the guide. No link in the theme is an affiliate link.
+* An About Unhurried screen under Appearance, with the setup checklist, credits, a short list of plugins that fit, and a note about Unhurried Pro, the paid child theme that styles WooCommerce. The screen links to the setup guide at https://unhurried.skin/wordpress/guide/, and each checklist step to its own part of the guide. No link in the theme is an affiliate link.
 
 == Installation ==
 
@@ -114,7 +114,7 @@ The map comes from Google: visitors' browsers load it from google.com only once 
 * Make your pages from the setup checklist in any order. A button to a page you have not published yet stays hidden from visitors and appears, with the right address, once you publish that page. The Contact page's card shows your first form once there is one, and the footer and Newsletter bands show the Newsletter form once the plugin is active, whenever they were made, on pages made with 1.2.0 to 1.2.2 too (an Email us or RSS button you pointed elsewhere stays).
 * Buttons left at # by an earlier version stay as they are, since the theme cannot tell them from your own; About Unhurried lists the pages that hold them, so you can set each link.
 * Take messages and the plugins card offer the form plugin your Contact card uses, or one you have installed, before one to install, and Take messages has a button to make a form when the plugin has none. A service group is offered once Services is published, and a Home or Journal page that is not published yet gets a button to open it.
-* Newsletter's own page shows its fields with a clear edge in every look. The dashboard notice counts the checklist's steps as the checklist does.
+* Each checklist step's guide link opens that step's own part of the setup guide, in words that part keeps. Newsletter's own page shows its fields with a clear edge in every look. The dashboard notice counts the checklist's steps as the checklist does.
 
 = 1.2.2 =
 * The setup guide is easy to find: Appearance > About Unhurried opens with a button to it, each step of the setup checklist links to its part of the guide, and the dashboard notice, this readme and the theme's description point to it. The guide now lives at https://unhurried.skin/wordpress/guide/, and the Unhurried Pro page at https://unhurried.skin/pro/.
