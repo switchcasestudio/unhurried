@@ -518,25 +518,33 @@ endif;
 
 if ( ! function_exists( 'unhurried_setup_progress' ) ) :
 	/**
-	 * Done and total counts of the required (non-optional) steps.
+	 * Done and total counts of the required (non-optional) steps, and how
+	 * many optional steps there are.
 	 *
 	 * @since 1.2.0
+	 * @since 1.2.3 Also optional, the number of optional steps.
 	 * @param string[] $only Step ids to count; empty for all of them.
-	 * @return array{done:int, total:int}
+	 * @return array{done:int, total:int, optional:int}
 	 */
 	function unhurried_setup_progress( $only = array() ) {
-		$done  = 0;
-		$total = 0;
+		$done     = 0;
+		$total    = 0;
+		$optional = 0;
 		foreach ( unhurried_setup_steps() as $step ) {
-			if ( null === $step['done'] || ( $only && ! in_array( $step['id'], (array) $only, true ) ) ) {
+			if ( $only && ! in_array( $step['id'], (array) $only, true ) ) {
+				continue;
+			}
+			if ( null === $step['done'] ) {
+				++$optional;
 				continue;
 			}
 			++$total;
 			$done += $step['done'] ? 1 : 0;
 		}
 		return array(
-			'done'  => $done,
-			'total' => $total,
+			'done'     => $done,
+			'total'    => $total,
+			'optional' => $optional,
 		);
 	}
 endif;

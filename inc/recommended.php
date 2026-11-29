@@ -565,12 +565,20 @@ if ( ! function_exists( 'unhurried_admin_notices' ) ) :
 		if ( 'appearance_page_unhurried-about' !== $screen->id && function_exists( 'unhurried_setup_progress' ) && ! get_user_meta( $user, 'unhurried_dismissed_welcome', true ) ) {
 			$progress = unhurried_setup_progress( 'earlier' === get_option( 'unhurried_first_version' ) ? array( 'identity', 'home', 'journal', 'pages', 'menu' ) : array() );
 			if ( $progress['done'] < $progress['total'] ) {
+				// The numbers are the checklist's own (1.2.3): the notice said "8 steps"
+				// beside a checklist of ten, two of them optional.
+				$shown = unhurried_setup_progress();
 				?>
 				<div class="notice notice-info">
 					<p><strong><?php esc_html_e( 'Unhurried is ready.', 'unhurried' ); ?></strong>
 					<?php
 					/* translators: 1: Steps done, 2: Steps in total. */
-					printf( esc_html__( 'A short checklist takes your site from empty to finished: each page opens ready-made, and you publish it. %1$d of %2$d steps done.', 'unhurried' ), (int) $progress['done'], (int) $progress['total'] );
+					printf( esc_html__( 'A short checklist takes your site from empty to finished: each page opens ready-made, and you publish it. %1$d of %2$d steps done.', 'unhurried' ), (int) $shown['done'], (int) $shown['total'] );
+					if ( ! empty( $shown['optional'] ) ) {
+						echo ' ';
+						/* translators: %s: Number of optional steps. */
+						echo esc_html( sprintf( _n( '%s more step is optional.', '%s more steps are optional.', (int) $shown['optional'], 'unhurried' ), number_format_i18n( (int) $shown['optional'] ) ) );
+					}
 					?>
 					</p>
 					<p>
