@@ -15,6 +15,8 @@ Unhurried gives a small business the feel of a printed lookbook. Warm Bone and I
 
 Write an italic word inside any heading and it turns into the Fraunces accent face, so the signature look works everywhere without extra settings.
 
+The setup guide, https://unhurried.skin/wordpress/guide/, goes through every step: installing, the setup checklist page by page, the patterns, the 20 looks and the plugins that fit.
+
 The theme includes:
 
 * Full-page patterns for a homepage, about, services and contact page.
@@ -31,22 +33,28 @@ The theme includes:
 * Two header patterns: centered title, and quiet (no navigation).
 * A journal with breadcrumbs, topic chips, a posts-only search, reading time, related posts, an author box and a reading progress bar, plus a Topics directory page pattern and a long-form Essay pattern.
 * An opening hours card, a newsletter band, a names strip for stockists or press, story rows, a gift card, a map and directions section (a drawn map, or a live Google map with a free plugin, see Live Google map below), a quiet footer, and a footer with visit details for your address and email.
-* An About Unhurried screen under Appearance, with getting-started steps, credits, a short list of plugins that fit, and a note about Unhurried Pro, the paid child theme that styles WooCommerce. The screen links to a setup guide on switchcasestudio.com; some links on that guide are affiliate links.
+* An About Unhurried screen under Appearance, with the setup checklist, credits, a short list of plugins that fit, and a note about Unhurried Pro, the paid child theme that styles WooCommerce. The screen links to the setup guide at https://unhurried.skin/wordpress/guide/, and each checklist step to its section of the guide. No link in the theme is an affiliate link.
 
 == Installation ==
 
-1. In your admin panel, go to Appearance > Themes and click Add New.
+1. In your admin panel, go to Appearance > Themes and click Add Theme.
 2. Search for Unhurried, then click Install and Activate.
 3. Open Appearance > About Unhurried (the notice on your dashboard links there). Its setup checklist shows what is done and what is left, with one button per step.
 4. Click Create the homepage. The page opens with the full layout and the right template already chosen; change the words and photos, then publish it and pick it as your homepage under Settings > Reading. Every other page (About, Services, Contact, Work, Pricing, Visit, Topics, Journal) works the same way.
 
 You can also do it by hand: create a page, choose the Ground artboard template, and pick the Homepage pattern when WordPress offers page patterns.
 
+Both ways, with the words each screen shows, are in the setup guide: installing at https://unhurried.skin/wordpress/guide/#install and the checklist at https://unhurried.skin/wordpress/guide/#homepage.
+
 == Frequently Asked Questions ==
+
+= Is there a setup guide? =
+
+Yes: https://unhurried.skin/wordpress/guide/ takes you from installing the theme to a finished site, with the setup checklist page by page, the patterns, the 20 looks and the plugins that fit. Appearance > About Unhurried links to it, and each checklist step links to its part of the guide.
 
 = Does the theme include a contact or booking form? =
 
-Forms are plugin territory, so the theme works with the free ones you already know. Activate Contact Form 7 or WPForms Lite before you make the Contact page: its card then holds your first form, and the fields and button take on the theme's look. Contact Form 7 makes that first form when it is activated; WPForms Lite starts with none, so make one first (WPForms > Add New Form). A Contact page made earlier keeps its Email us button; to show the form there, add the plugin's form block to the card. Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter.
+Forms are plugin territory, so the theme works with the free ones you already know. Activate Contact Form 7 or WPForms Lite before you make the Contact page: its card then holds your first form, and the fields and button take on the theme's look. Contact Form 7 makes that first form when it is activated; WPForms Lite starts with none, so make one first (WPForms > Add New Form). A Contact page made earlier keeps its Email us button; to show the form there, add the plugin's form block to the card. Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter. The setup guide's plugins section, https://unhurried.skin/wordpress/guide/#plugins, covers both plugins and when to install them.
 
 = How do I add a newsletter signup? =
 

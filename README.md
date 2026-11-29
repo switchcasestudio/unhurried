@@ -8,11 +8,15 @@ A calm, editorial **WordPress block theme** for studios, spas, clinics and maker
 
 ## Install
 
-Unhurried is in the [WordPress.org theme directory](https://wordpress.org/themes/unhurried/). In WordPress, go to **Appearance → Themes → Add New**, search for **Unhurried**, click **Install**, then **Activate**. Updates arrive like any other theme's.
+Unhurried is in the [WordPress.org theme directory](https://wordpress.org/themes/unhurried/). In WordPress, go to **Appearance → Themes → Add Theme**, search for **Unhurried**, click **Install**, then **Activate**. Updates arrive like any other theme's.
 
-To install from a zip instead, download [`unhurried.zip`](https://github.com/switchcasestudio/unhurried/releases/latest/download/unhurried.zip) from the latest release and upload it under **Appearance → Themes → Add New → Upload Theme**.
+To install from a zip instead, download [`unhurried.zip`](https://github.com/switchcasestudio/unhurried/releases/latest/download/unhurried.zip) from the latest release and upload it under **Appearance → Themes → Add Theme → Upload Theme**.
 
 > Use the release zip, not GitHub's green **Code → Download ZIP** button. That one unpacks into a folder called `unhurried-main`, which breaks theme updates and Unhurried Pro.
+
+## Setup guide
+
+[unhurried.skin/wordpress/guide](https://unhurried.skin/wordpress/guide/) goes through every step: installing, the setup checklist page by page, the patterns, the 20 looks and the plugins that fit. **Appearance → About Unhurried** links to it, and each checklist step links to its section.
 
 ## Set up your site
 
@@ -20,7 +24,7 @@ Open **Appearance → About Unhurried**. The setup checklist shows what is done 
 
 ### By hand (2 minutes)
 
-1. **Pages → Add New**. In the page settings, pick the **Ground artboard** template.
+1. **Pages → Add Page**. In the page settings, pick the **Ground artboard** template.
 2. When WordPress offers page patterns, choose **Homepage**. (Or add it later: **+ → Patterns → Pages → Homepage**.)
 3. Publish, then set it under **Settings → Reading → Your homepage displays → A static page**.
 4. Build **About**, **Services** and **Contact** the same way with their page patterns and the **Canvas** template.
@@ -36,7 +40,7 @@ Open **Appearance → About Unhurried**. The setup checklist shows what is done 
 
 ## Want a shop?
 
-[**Unhurried Pro**](https://switchcasestudio.com/unhurried-pro/) adds styled WooCommerce shop, product, cart and checkout pages, a Shop shelf pattern and a lead-story blog layout. It installs on top of this theme as a child theme.
+[**Unhurried Pro**](https://unhurried.skin/pro/) adds styled WooCommerce shop, product, cart and checkout pages, a Shop shelf pattern and a lead-story blog layout. It installs on top of this theme as a child theme.
 
 ## Development
 
@@ -44,4 +48,4 @@ WordPress Playground demo: `dev/serve.sh free` (or `pro`, which expects `../unhu
 
 ## License and credits
 
-© 2026 Moses Atia Poston, Switch Case Studio. GPL-2.0-or-later (see `LICENSE`). Fonts: Hanken Grotesk, Inter, Fraunces (SIL OFL 1.1). Images: the Cleveland Museum of Art's Open Access collection and the Rijksmuseum, CC0 (credits in `readme.txt`). Setup help: [switchcasestudio.com](https://switchcasestudio.com).
+© 2026 Moses Atia Poston, Switch Case Studio. GPL-2.0-or-later (see `LICENSE`). Fonts: Hanken Grotesk, Inter, Fraunces (SIL OFL 1.1). Images: the Cleveland Museum of Art's Open Access collection and the Rijksmuseum, CC0 (credits in `readme.txt`). Setup guide: [unhurried.skin/wordpress/guide](https://unhurried.skin/wordpress/guide/). Setup done for you: [switchcasestudio.com](https://switchcasestudio.com).
