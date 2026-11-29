@@ -1485,6 +1485,11 @@ figure.unhurried-frame:not(.unhurried-arch *):has(a:focus-visible) { outline: 2p
 .unhurried-footer-newsletter .wp-block-jetpack-subscriptions :is(input[type="email"], input[type="text"]) { flex: 1; background: transparent; border: 0; color: inherit; }
 .unhurried-footer-newsletter .wp-block-jetpack-subscriptions button { border-radius: 999px; background: var(--wp--preset--color--base); color: var(--wp--preset--color--contrast); border: 0; }
 /* The Newsletter plugin's minimal form, drawn like the search pill (footer and Newsletter band). */
+/* A link in text whose page is not published yet keeps its words and loses its address
+   (inc/page-links.php, 1.2.3). Where WordPress's HTML processor cannot take the link's tags
+   out, it stays an anchor without an address: shown as plain text. */
+a[data-unhurried-waiting] { color: inherit; text-decoration: none; cursor: inherit; }
+
 /* Newsletter's own form (its page, /newsletter/, and its standard form anywhere; 1.2.3): the
    plugin draws the fields #F4F4F4 with no visible edge, which vanished on the theme's paper. They
    take the theme's field look, with an edge of 3:1 or more against the page in all 20 looks

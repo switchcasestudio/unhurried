@@ -45,6 +45,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Not a page: this file only runs inside WordPress.
 }
 
+/* ── Markers ─────────────────────────────────────────────────────────────── */
+
 if ( ! function_exists( 'unhurried_page_marker' ) ) :
 	/**
 	 * The link a pattern button gets while its page does not exist yet.
@@ -58,13 +60,50 @@ if ( ! function_exists( 'unhurried_page_marker' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'unhurried_marker_slug' ) ) :
+	/**
+	 * The page key a link waits for, when its address is a page marker.
+	 *
+	 * Read from the address as WordPress's HTML API decodes it, so a marker
+	 * written with single quotes, an entity (&#035;) or in capitals is one too.
+	 *
+	 * @since 1.2.3
+	 * @param string|null|bool $href A link's address from WP_HTML_Tag_Processor::get_attribute().
+	 * @return string The key, e.g. 'contact', or ''.
+	 */
+	function unhurried_marker_slug( $href ) {
+		return ( is_string( $href ) && preg_match( '/^\s*#unhurried-page-([a-z0-9_-]+)\s*$/i', $href, $match ) ) ? strtolower( $match[1] ) : '';
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_marker_target' ) ) :
+	/**
+	 * The address a marker leads to: its page's once published, else ''.
+	 *
+	 * @since 1.2.3
+	 * @param string $slug The page's key.
+	 * @return string
+	 */
+	function unhurried_marker_target( $slug ) {
+		static $found = array();
+
+		$slug = sanitize_key( (string) $slug );
+		if ( ! isset( $found[ $slug ] ) ) {
+			$found[ $slug ] = (string) unhurried_page_link( $slug, '' );
+		}
+		return $found[ $slug ];
+	}
+endif;
+
 if ( ! function_exists( 'unhurried_resolve_page_markers' ) ) :
 	/**
 	 * Turns page markers into addresses when a block is shown.
 	 *
 	 * A link to a published page gets its address. A button whose page is not
 	 * published is left out, and so is a row of buttons left empty by it; a
-	 * link in text keeps its words without the link.
+	 * link in text keeps its words without the link. Links are found, and
+	 * their addresses changed or removed, by WordPress's HTML API, so how the
+	 * link was written (quotes, entities, capitals) does not matter.
 	 *
 	 * @since 1.2.3
 	 * @param string $block_content Rendered block.
@@ -72,37 +111,75 @@ if ( ! function_exists( 'unhurried_resolve_page_markers' ) ) :
 	 * @return string
 	 */
 	function unhurried_resolve_page_markers( $block_content, $block ) {
-		if ( false === strpos( (string) $block_content, '#unhurried-page-' ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+		if ( false === stripos( (string) $block_content, 'unhurried-page-' ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 			return $block_content;
 		}
-		static $found = array();
-		$missing      = false;
-		$tags         = new WP_HTML_Tag_Processor( $block_content );
-		while ( $tags->next_tag( 'a' ) ) {
-			$href = (string) $tags->get_attribute( 'href' );
-			if ( ! preg_match( '/^#unhurried-page-([a-z0-9_-]+)$/', $href, $match ) ) {
+		$waiting = 0;
+		$tags    = new WP_HTML_Tag_Processor( $block_content );
+		while ( $tags->next_tag( 'A' ) ) {
+			$slug = unhurried_marker_slug( $tags->get_attribute( 'href' ) );
+			if ( '' === $slug ) {
 				continue;
 			}
-			if ( ! isset( $found[ $match[1] ] ) ) {
-				$found[ $match[1] ] = (string) unhurried_page_link( $match[1], '' );
+			$url = unhurried_marker_target( $slug );
+			if ( '' !== $url ) {
+				$tags->set_attribute( 'href', $url );
+				continue;
 			}
-			if ( '' !== $found[ $match[1] ] ) {
-				$tags->set_attribute( 'href', $found[ $match[1] ] );
-			} else {
-				$missing = true;
-			}
+			// Its page is not published: no address, so it is no longer a link.
+			$tags->remove_attribute( 'href' );
+			$tags->set_attribute( 'data-unhurried-waiting', $slug );
+			++$waiting;
 		}
 		$html = $tags->get_updated_html();
-		if ( ! $missing ) {
+		if ( ! $waiting ) {
 			return $html;
 		}
 		if ( isset( $block['blockName'] ) && 'core/button' === $block['blockName'] ) {
 			return '';
 		}
-		return (string) preg_replace( '#<a\b[^>]*\bhref="\#unhurried-page-[a-z0-9_-]+"[^>]*>(.*?)</a>#s', '$1', $html );
+		return unhurried_unwrap_waiting_links( $html );
 	}
 endif;
 add_filter( 'render_block', 'unhurried_resolve_page_markers', 10, 2 );
+
+if ( ! function_exists( 'unhurried_unwrap_waiting_links' ) ) :
+	/**
+	 * Takes the words of a waiting link out of it: the link's own tags go, what
+	 * they held stays, read and written by WordPress's HTML processor. Where
+	 * the processor cannot read the markup, the markup stays as it is; the
+	 * link already has no address.
+	 *
+	 * @since 1.2.3
+	 * @param string $html A block's markup, its waiting links marked data-unhurried-waiting.
+	 * @return string
+	 */
+	function unhurried_unwrap_waiting_links( $html ) {
+		if ( ! class_exists( 'WP_HTML_Processor' ) || ! method_exists( 'WP_HTML_Processor', 'serialize_token' ) ) {
+			return $html;
+		}
+		$processor = WP_HTML_Processor::create_fragment( $html );
+		if ( ! $processor ) {
+			return $html;
+		}
+		$out    = '';
+		$depths = array();
+		while ( $processor->next_token() ) {
+			if ( '#tag' === $processor->get_token_type() && 'A' === $processor->get_tag() ) {
+				if ( ! $processor->is_tag_closer() && null !== $processor->get_attribute( 'data-unhurried-waiting' ) ) {
+					$depths[] = $processor->get_current_depth();
+					continue;
+				}
+				if ( $processor->is_tag_closer() && $depths && end( $depths ) - 1 === $processor->get_current_depth() ) {
+					array_pop( $depths );
+					continue;
+				}
+			}
+			$out .= $processor->serialize_token();
+		}
+		return null === $processor->get_last_error() ? $out : $html;
+	}
+endif;
 
 if ( ! function_exists( 'unhurried_drop_empty_buttons' ) ) :
 	/**
@@ -119,7 +196,7 @@ if ( ! function_exists( 'unhurried_drop_empty_buttons' ) ) :
 			return $block_content;
 		}
 		foreach ( $block['innerBlocks'] as $inner ) {
-			if ( isset( $inner['innerHTML'] ) && false !== strpos( (string) $inner['innerHTML'], '#unhurried-page-' ) ) {
+			if ( isset( $inner['innerHTML'] ) && false !== stripos( (string) $inner['innerHTML'], 'unhurried-page-' ) ) {
 				return '';
 			}
 		}
