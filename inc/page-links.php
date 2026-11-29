@@ -13,13 +13,19 @@
  *   the marker becomes the page's address, or, while that page is not
  *   published, the button is left out: visitors never meet a dead button,
  *   and the button appears by itself once the page is published.
- * - The Contact card's Email us button, when it stands in for a form, sits in
- *   a slot (the class unhurried-form-slot) that shows the first form of
- *   Contact Form 7 or WPForms once one exists.
+ * - The Contact card's Email us button, which stands in for a form, gives
+ *   way to the first form of Contact Form 7 or WPForms once one exists. Made
+ *   with 1.2.3 it sits in a slot (the class unhurried-form-slot); made with
+ *   1.2.0 to 1.2.2 it is found in its card (a column styled Card).
  * - The RSS button of the footer's newsletter row and of the Newsletter band
  *   (unhurried-footer-newsletter__rss; a feed button in an unhurried-signup
  *   column, both since 1.2.0) gives way to the newsletter plugin's form once
  *   one is active.
+ *
+ * Only the theme's own button gives way: Email us while it still mails the
+ * placeholder address, hello@example.com (example.com is reserved and takes
+ * no mail), and an RSS button while it still links the site's feed. A button
+ * whose link the owner set is theirs and stays.
  *
  * Nothing saved is changed: all of this happens when a page is shown, so a
  * page edited later keeps the marker or slot, and an owner who replaces the
@@ -155,13 +161,74 @@ if ( ! function_exists( 'unhurried_has_class' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'unhurried_button_href' ) ) :
+	/**
+	 * The link a parsed Button block was saved with.
+	 *
+	 * @since 1.2.3
+	 * @param array $button Parsed core/button block.
+	 * @return string Decoded, or '' when the button has no link.
+	 */
+	function unhurried_button_href( $button ) {
+		$html = isset( $button['blockName'], $button['innerHTML'] ) && 'core/button' === $button['blockName'] ? (string) $button['innerHTML'] : '';
+		return preg_match( '/<a\b[^>]*\bhref="([^"]*)"/', $html, $match ) ? html_entity_decode( $match[1], ENT_QUOTES ) : '';
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_is_mail_placeholder' ) ) :
+	/**
+	 * Whether a row of buttons is the Contact card's own Email us: one button
+	 * that still mails the placeholder address the theme saves,
+	 * hello@example.com (example.com is reserved and takes no mail). An owner
+	 * who set an address made the button theirs.
+	 *
+	 * @since 1.2.3
+	 * @param array $buttons Parsed core/buttons block.
+	 * @return bool
+	 */
+	function unhurried_is_mail_placeholder( $buttons ) {
+		if ( empty( $buttons['innerBlocks'] ) || 1 !== count( $buttons['innerBlocks'] ) ) {
+			return false;
+		}
+		return 'mailto:hello@example.com' === strtolower( unhurried_button_href( $buttons['innerBlocks'][0] ) );
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_is_feed_link' ) ) :
+	/**
+	 * Whether a saved link is this site's feed, as the theme's RSS buttons
+	 * were saved with it (get_feed_link() on the day; the site may since have
+	 * moved to https, or between plain and pretty permalinks).
+	 *
+	 * @since 1.2.3
+	 * @param string $href A saved link.
+	 * @return bool
+	 */
+	function unhurried_is_feed_link( $href ) {
+		$href = (string) $href;
+		if ( '' === $href ) {
+			return false;
+		}
+		if ( get_feed_link() === $href ) {
+			return true;
+		}
+		$home = (string) preg_replace( '#^https?:#i', '', untrailingslashit( home_url() ) );
+		$link = (string) preg_replace( '#^https?:#i', '', $href );
+		if ( '' === $home || 0 !== strpos( $link, $home ) ) {
+			return false;
+		}
+		return (bool) preg_match( '#^/(?:feed/?|\?feed=[a-z0-9_-]+)$#i', substr( $link, strlen( $home ) ) );
+	}
+endif;
+
 if ( ! function_exists( 'unhurried_fill_slots' ) ) :
 	/**
 	 * Shows a form where the theme left a stand-in for one, once there is one.
 	 *
-	 * - Buttons with the class unhurried-form-slot (the Contact card's Email
-	 *   us, since 1.2.3) give way to the first form of Contact Form 7 or
-	 *   WPForms (unhurried_contact_form()).
+	 * - The Contact card's Email us (unhurried_is_mail_placeholder()), in its
+	 *   slot (the class unhurried-form-slot, since 1.2.3) or in its card (a
+	 *   column styled Card, as 1.2.0 to 1.2.2 saved it), gives way to the
+	 *   first form of Contact Form 7 or WPForms (unhurried_contact_form()).
 	 * - In the footer's newsletter row (unhurried-footer-newsletter) and in a
 	 *   Newsletter band's column (unhurried-signup), the RSS button the theme
 	 *   placed gives way to the newsletter plugin's form
@@ -178,24 +245,32 @@ if ( ! function_exists( 'unhurried_fill_slots' ) ) :
 	function unhurried_fill_slots( $parsed_block ) {
 		$name = isset( $parsed_block['blockName'] ) ? (string) $parsed_block['blockName'] : '';
 		if ( 'core/buttons' === $name && unhurried_has_class( $parsed_block, 'unhurried-form-slot' ) ) {
-			$form = unhurried_slot_block( unhurried_contact_form() );
+			$form = unhurried_is_mail_placeholder( $parsed_block ) ? unhurried_slot_block( unhurried_contact_form() ) : null;
 			return $form ? $form : $parsed_block;
+		}
+		if ( 'core/column' === $name && unhurried_has_class( $parsed_block, 'is-style-card' ) && ! empty( $parsed_block['innerBlocks'] ) ) {
+			foreach ( $parsed_block['innerBlocks'] as $i => $inner ) {
+				if ( isset( $inner['blockName'] ) && 'core/buttons' === $inner['blockName'] && unhurried_is_mail_placeholder( $inner ) ) {
+					$form = unhurried_slot_block( unhurried_contact_form() );
+					if ( $form ) {
+						$parsed_block['innerBlocks'][ $i ] = $form;
+					}
+					break;
+				}
+			}
+			return $parsed_block;
 		}
 		$footer = 'core/group' === $name && unhurried_has_class( $parsed_block, 'unhurried-footer-newsletter' );
 		$band   = 'core/column' === $name && unhurried_has_class( $parsed_block, 'unhurried-signup' );
 		if ( ( ! $footer && ! $band ) || empty( $parsed_block['innerBlocks'] ) ) {
 			return $parsed_block;
 		}
-		$feed = (string) get_feed_link();
 		foreach ( $parsed_block['innerBlocks'] as $i => $inner ) {
 			if ( ! isset( $inner['blockName'] ) || 'core/buttons' !== $inner['blockName'] || empty( $inner['innerBlocks'] ) || 1 !== count( $inner['innerBlocks'] ) ) {
 				continue;
 			}
 			$button = $inner['innerBlocks'][0];
-			$html   = isset( $button['innerHTML'] ) ? (string) $button['innerHTML'] : '';
-			$is_rss = $footer
-				? unhurried_has_class( $button, 'unhurried-footer-newsletter__rss' )
-				: ( '' !== $feed && false !== strpos( $html, 'href="' . esc_url( $feed ) . '"' ) );
+			$is_rss = unhurried_is_feed_link( unhurried_button_href( $button ) ) && ( ! $footer || unhurried_has_class( $button, 'unhurried-footer-newsletter__rss' ) );
 			if ( ! $is_rss ) {
 				continue;
 			}

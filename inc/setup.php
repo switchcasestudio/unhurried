@@ -483,7 +483,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 					'label'   => __( 'Setup guide: Contact Form 7 and WPForms Lite, and when to install them', 'unhurried' ),
 				),
 				'title'   => __( 'Take messages', 'unhurried' ),
-				'text'    => __( 'The Contact page\'s card shows your first form, styled to match, once there is one, whether the page was made before or after. Contact Form 7 makes a form the first time it is activated, and not again once that form is deleted; WPForms Lite starts with none. A Contact page made with Unhurried 1.2.2 or earlier keeps its Email us button: put the plugin\'s form block in its card.', 'unhurried' ),
+				'text'    => __( 'The Contact page\'s card shows your first form, styled to match, in place of its Email us button once there is a form, whenever the page was made. An Email us button you gave your own address stays. Contact Form 7 makes a form the first time it is activated, and not again once that form is deleted; WPForms Lite starts with none.', 'unhurried' ),
 				'done'    => $has_form,
 				'actions' => $has_form ? array() : $forms['actions'],
 			),
