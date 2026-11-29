@@ -3,7 +3,7 @@ Contributors: switchcasestudio
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,7 +39,7 @@ The theme includes:
 
 1. In your admin panel, go to Appearance > Themes and click Add Theme.
 2. Search for Unhurried, then click Install and Activate.
-3. Open Appearance > About Unhurried (the notice on your dashboard links there). Its setup checklist shows what is done and what is left, with one button per step.
+3. Open Appearance > About Unhurried (the notice on your dashboard links there). Its setup checklist shows what is done and what is left, with a button for each step still to do.
 4. Click Create the homepage. The page opens with the full layout and the right template already chosen; change the words and photos, then publish it and pick it as your homepage under Settings > Reading. Every other page (About, Services, Contact, Work, Pricing, Visit, Topics, Journal) works the same way.
 
 You can also do it by hand: create a page, choose the Ground artboard template, and pick the Homepage pattern when WordPress offers page patterns.
@@ -54,11 +54,11 @@ Yes: https://unhurried.skin/wordpress/guide/ takes you from installing the theme
 
 = Does the theme include a contact or booking form? =
 
-Forms are plugin territory, so the theme works with the free ones you already know. Activate Contact Form 7 or WPForms Lite before you make the Contact page: its card then holds your first form, and the fields and button take on the theme's look. Contact Form 7 makes that first form when it is activated; WPForms Lite starts with none, so make one first (WPForms > Add New Form). A Contact page made earlier keeps its Email us button; to show the form there, add the plugin's form block to the card. Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter. The setup guide's plugins section, https://unhurried.skin/wordpress/guide/#plugins, covers both plugins and when to install them.
+Forms are plugin territory, so the theme works with the free ones you already know. With Contact Form 7 or WPForms Lite active, the Contact page's card shows your first form in place of its Email us button, whether the page was made before the form or after, and the fields and button take on the theme's look; an Email us button you gave your own address stays. Contact Form 7 makes a form the first time it is activated, and not again once that form is deleted; WPForms Lite starts with none, so make one (WPForms > Add New Form). Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter. The setup guide's plugins section, https://unhurried.skin/wordpress/guide/#plugins, covers both plugins.
 
 = How do I add a newsletter signup? =
 
-Install the free Newsletter plugin (wordpress.org/plugins/newsletter), which keeps subscribers in your own WordPress. Its email form then fills the footer's newsletter row and each Newsletter band you add from then on, with no setup; a footer you saved in the Site Editor before, or a band added before, keeps its RSS button until you place the plugin's form there. Run the plugin's short setup wizard to get its thank-you page and confirmation emails. Jetpack's Subscribe block works the same way. Without either, those spots offer your site's RSS feed. Developers can supply any other form through the `unhurried_newsletter_block` filter.
+Install the free Newsletter plugin (wordpress.org/plugins/newsletter), which keeps subscribers in your own WordPress. Its email form then takes the place of the RSS button in the footer and in Newsletter bands, whenever they were made, with no setup. When it is activated, Newsletter makes a page of its own, Newsletter (/newsletter/), with its signup form and the messages it shows subscribers; you need not run its welcome wizard, whose step about widgets ends on an error page with a block theme. The sender's name and address are under Newsletter > Settings, and signup choices, such as double opt-in, under Newsletter > Subscription. Jetpack's Subscribe block works the same way. Without either, those spots offer your site's RSS feed. Developers can supply any other form through the `unhurried_newsletter_block` filter.
 
 = How do I add Privacy, Terms and Returns pages? =
 
@@ -110,9 +110,15 @@ The map comes from Google: visitors' browsers load it from google.com only once 
 
 == Changelog ==
 
+= 1.2.3 =
+* Make your pages from the setup checklist in any order. A button to a page you have not published yet stays hidden from visitors and appears, with the right address, once you publish that page. The Contact page's card shows your first form once there is one, and the footer and Newsletter bands show the Newsletter form once the plugin is active, whenever they were made, on pages made with 1.2.0 to 1.2.2 too (an Email us or RSS button you pointed elsewhere stays).
+* Buttons left at # by an earlier version stay as they are, since the theme cannot tell them from your own; About Unhurried lists the pages that hold them, so you can set each link.
+* Take messages and the plugins card offer the form plugin your Contact card uses, or one you have installed, before one to install, and Take messages has a button to make a form when the plugin has none. A service group is offered once Services is published, and a Home or Journal page that is not published yet gets a button to open it.
+* Newsletter's own page shows its fields with a clear edge in every look. The dashboard notice counts the checklist's steps as the checklist does.
+
 = 1.2.2 =
 * The setup guide is easy to find: Appearance > About Unhurried opens with a button to it, each step of the setup checklist links to its part of the guide, and the dashboard notice, this readme and the theme's description point to it. The guide now lives at https://unhurried.skin/wordpress/guide/, and the Unhurried Pro page at https://unhurried.skin/pro/.
-* The setup checklist keeps a Create button for every page you have not made yet. Once About, Services and Contact existed, Work, Pricing, Visit and Topics could no longer be made from it. It never offers a second copy of a page it made, or of one it finds at the page's usual address, published or not.
+* The setup checklist keeps a Create button for every page you have not made yet. Once About, Services and Contact existed, Work, Pricing, Visit and Topics could no longer be made from it. It never offers a second copy of a page it made, or of one it finds at the page's usual address, published, scheduled, private, pending review or a draft (a page in the trash does not count).
 * The checklist and the plugins card on About Unhurried offer Contact Form 7 only where it can be installed (WordPress 7.1 and PHP 8.3); elsewhere they offer WPForms Lite. Take messages counts as done once your form plugin has a form, not as soon as the plugin is active.
 * The checklist and this readme say how forms and signups really arrive: activate a form plugin, and with WPForms Lite make a form, before you make the Contact page.
 * The Unhurried Pro card says that Pro, as a digital download, has no refunds, except where the law requires one.
