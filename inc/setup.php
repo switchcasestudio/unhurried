@@ -278,8 +278,14 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 		}
 
 		$newsletter = $plugin_cb( 'newsletter', 'Newsletter' );
-		// Contact Form 7 needs PHP 8.3; on older hosts WPForms Lite does the same job.
-		$forms    = version_compare( PHP_VERSION, '8.3', '>=' ) ? $plugin_cb( 'contact-form-7', 'Contact Form 7' ) : $plugin_cb( 'wpforms-lite', 'WPForms Lite' );
+		// The form plugin offered is one this site can install. Read from
+		// WordPress.org's plugin API (api.wordpress.org/plugins/info/1.2/, the
+		// fields requires and requires_php) on 2026-11-28: Contact Form 7 6.2.6
+		// needs WordPress 7.1 and PHP 8.3, WPForms Lite 2.0.5.2 needs WordPress
+		// 5.5 and PHP 7.2. Where Contact Form 7 cannot install, WPForms Lite does
+		// the same job. Read them again when either plugin raises its needs.
+		$cf7_fits = is_wp_version_compatible( '7.1' ) && is_php_version_compatible( '8.3' );
+		$forms    = $cf7_fits ? $plugin_cb( 'contact-form-7', 'Contact Form 7' ) : $plugin_cb( 'wpforms-lite', 'WPForms Lite' );
 		$has_form = 'active' === unhurried_plugin_state( 'contact-form-7' ) || 'active' === unhurried_plugin_state( 'wpforms-lite' ) || 'active' === unhurried_plugin_state( 'wpforms' );
 
 		$steps = array(
