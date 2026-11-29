@@ -260,6 +260,21 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 
 		$has_menu = unhurried_has_menu();
 
+		// A Create button only for a page that does not exist yet: a page made
+		// from the checklist and not yet chosen in Reading settings is not
+		// offered twice; Reading settings is then the step's next button.
+		$create = static function ( $slug, $label, $exists ) {
+			return $exists ? array() : array(
+				array(
+					'label'   => $label,
+					'url'     => unhurried_new_page_url( $slug ),
+					'primary' => true,
+				),
+			);
+		};
+		$home_page    = (bool) unhurried_page_exists( 'home' );
+		$journal_page = (bool) unhurried_page_exists( 'journal' );
+
 		$pages_done = unhurried_page_exists( 'about' ) && unhurried_page_exists( 'services' ) && unhurried_page_exists( 'contact' );
 		$page_links = array();
 		$pages      = unhurried_starter_pages();
@@ -307,17 +322,15 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'title'   => __( 'Create your homepage', 'unhurried' ),
 				'text'    => __( 'Opens a new page with the full homepage layout and the Ground template already chosen. Publish it, then make it the homepage in Reading settings.', 'unhurried' ),
 				'done'    => $front_id > 0 && 'publish' === get_post_status( $front_id ),
-				'actions' => array(
+				'actions' => array_merge(
+					$create( 'home', __( 'Create the homepage', 'unhurried' ), $home_page ),
 					array(
-						'label'   => __( 'Create the homepage', 'unhurried' ),
-						'url'     => unhurried_new_page_url( 'home' ),
-						'primary' => true,
-					),
-					array(
-						'label'   => __( 'Reading settings', 'unhurried' ),
-						'url'     => $reading,
-						'primary' => false,
-					),
+						array(
+							'label'   => __( 'Reading settings', 'unhurried' ),
+							'url'     => $reading,
+							'primary' => $home_page,
+						),
+					)
 				),
 			),
 			array(
@@ -325,17 +338,15 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'title'   => __( 'Give your posts a page', 'unhurried' ),
 				'text'    => __( 'Create an empty page called Journal (or Blog) and pick it as the Posts page in Reading settings. The theme adds the topic chips, search and grid.', 'unhurried' ),
 				'done'    => $posts_id > 0 || 'posts' === get_option( 'show_on_front' ),
-				'actions' => array(
+				'actions' => array_merge(
+					$create( 'journal', __( 'Create the Journal page', 'unhurried' ), $journal_page ),
 					array(
-						'label'   => __( 'Create the Journal page', 'unhurried' ),
-						'url'     => unhurried_new_page_url( 'journal' ),
-						'primary' => true,
-					),
-					array(
-						'label'   => __( 'Reading settings', 'unhurried' ),
-						'url'     => $reading,
-						'primary' => false,
-					),
+						array(
+							'label'   => __( 'Reading settings', 'unhurried' ),
+							'url'     => $reading,
+							'primary' => $journal_page,
+						),
+					)
 				),
 			),
 			array(
@@ -490,8 +501,15 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 							<p class="ua-step-actions">
 								<?php foreach ( $step['actions'] as $action ) : ?>
 									<?php
-									if ( $step['done'] && false !== strpos( $action['url'], 'unhurried_page=' ) ) {
-										continue; // Done: no second copy of the page.
+									// A step that is done needs no new page, but Add your pages
+									// keeps a Create button for each page still missing, whatever
+									// its state: it counts as done once About, Services and
+									// Contact exist, and Work, Pricing, Visit and Topics could
+									// then no longer be made from here (1.2.2). The steps offer
+									// Create only for a page that does not exist, so no second
+									// copy of a page is ever offered.
+									if ( $step['done'] && 'pages' !== $step['id'] && false !== strpos( $action['url'], 'unhurried_page=' ) ) {
+										continue;
 									}
 									?>
 									<a class="button<?php echo ! empty( $action['primary'] ) && ! $step['done'] ? ' button-primary' : ''; ?><?php echo ! empty( $action['done'] ) ? ' ua-is-done' : ''; ?>" href="<?php echo esc_url( $action['url'] ); ?>"><?php echo esc_html( $action['label'] ); ?></a>
