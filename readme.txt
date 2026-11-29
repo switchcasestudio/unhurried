@@ -3,7 +3,7 @@ Contributors: switchcasestudio
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,14 @@ Without a plugin:
 The map comes from Google: visitors' browsers load it from google.com only once they scroll within about a screen of it, and only on pages that show it. Mention Google Maps in your privacy policy.
 
 == Changelog ==
+
+= 1.2.2 =
+* The setup guide is easy to find: Appearance > About Unhurried opens with a button to it, each step of the setup checklist links to its part of the guide, and the dashboard notice, this readme and the theme's description point to it. The guide now lives at https://unhurried.skin/wordpress/guide/, and the Unhurried Pro page at https://unhurried.skin/pro/.
+* The setup checklist keeps a Create button for every page you have not made yet. Once About, Services and Contact existed, Work, Pricing, Visit and Topics could no longer be made from it. It never offers a second copy of a page you have.
+* The checklist offers Contact Form 7 only where it can be installed (WordPress 7.1 and PHP 8.3); elsewhere it offers WPForms Lite.
+* The checklist and this readme say how forms and signups really arrive: activate a form plugin, and with WPForms Lite make a form, before you make the Contact page.
+* The Unhurried Pro card says that Pro, as a digital download, has no refunds, except where the law requires one.
+* No link in the theme is an affiliate link, and the readme no longer says the guide has any.
 
 = 1.2.1 =
 * The first update after 1.1.1: everything listed under 1.2.0 and 1.1.2 below comes with it. Requires WordPress 7.0; on an older WordPress, the site keeps 1.1.1.
