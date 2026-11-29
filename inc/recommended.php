@@ -81,7 +81,7 @@ if ( ! function_exists( 'unhurried_recommended_plugins' ) ) :
 			array(
 				'slug' => 'newsletter',
 				'name' => 'Newsletter',
-				'line' => __( 'Free, self-hosted email signups. Its form appears in the footer and the Newsletter band by itself.', 'unhurried' ),
+				'line' => __( 'Free, self-hosted email signups, for the footer\'s newsletter row and the Newsletter band.', 'unhurried' ),
 			),
 		);
 		if ( UNHURRIED_SHOW_REVIEWSCRIBE ) {
@@ -319,9 +319,9 @@ if ( ! function_exists( 'unhurried_render_plugins_card' ) ) :
 			<p class="ua-small">
 				<?php
 				printf(
-					/* translators: %s: Setup guide link. */
-					esc_html__( 'Nothing installs on its own. The %s lists these too; some links there are affiliate links, which help pay for the free theme.', 'unhurried' ),
-					'<a href="' . esc_url( UNHURRIED_GUIDE_URL ) . '">' . esc_html__( 'setup guide', 'unhurried' ) . '</a>'
+					/* translators: %s: Link to the setup guide's section on plugins, "The setup guide". */
+					esc_html__( 'Nothing installs on its own, and none of these links is an affiliate link. %s says what each plugin adds, and why to install it before you make your pages.', 'unhurried' ),
+					'<a href="' . esc_url( unhurried_guide_url( 'plugins' ) ) . '">' . esc_html__( 'The setup guide', 'unhurried' ) . '</a>'
 				);
 				?>
 			</p>
@@ -447,6 +447,15 @@ if ( ! function_exists( 'unhurried_admin_notices' ) ) :
 					<?php
 					/* translators: 1: Steps done, 2: Steps in total. */
 					printf( esc_html__( 'A short checklist takes your site from empty to finished: each page opens ready-made, and you publish it. %1$d of %2$d steps done.', 'unhurried' ), (int) $progress['done'], (int) $progress['total'] );
+					?>
+					</p>
+					<p>
+					<?php
+					printf(
+						/* translators: %s: Link to the setup guide, "Read the setup guide". */
+						esc_html__( '%s: every step, screen by screen.', 'unhurried' ),
+						'<a href="' . esc_url( unhurried_guide_url() ) . '">' . esc_html__( 'Read the setup guide', 'unhurried' ) . '</a>'
+					);
 					?>
 					</p>
 					<p><a class="button button-primary" href="<?php echo esc_url( admin_url( 'themes.php?page=unhurried-about#unhurried-setup' ) ); ?>"><?php esc_html_e( 'Open the setup checklist', 'unhurried' ); ?></a> <a href="<?php echo esc_url( unhurried_dismiss_url( 'welcome' ) ); ?>"><?php esc_html_e( 'Not now', 'unhurried' ); ?></a></p>
