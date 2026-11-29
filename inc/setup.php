@@ -603,7 +603,7 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 							<h3><?php echo esc_html( $step['title'] ); ?> <span class="ua-step-state"><?php echo esc_html( $label ); ?></span></h3>
 							<p><?php echo esc_html( $step['text'] ); ?></p>
 							<?php if ( ! empty( $step['guide']['label'] ) ) : ?>
-							<p class="ua-step-guide"><a href="<?php echo esc_url( unhurried_guide_url( isset( $step['guide']['section'] ) ? $step['guide']['section'] : '' ) ); ?>"><?php echo esc_html( $step['guide']['label'] ); ?></a></p>
+							<p class="ua-step-guide"><a href="<?php echo esc_url( unhurried_guide_step_url( $step ) ); ?>"><?php echo esc_html( $step['guide']['label'] ); ?></a></p>
 							<?php endif; ?>
 							<?php if ( ! empty( $step['actions'] ) ) : ?>
 							<p class="ua-step-actions">
@@ -653,5 +653,49 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 			</ol>
 		</div>
 		<?php
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_guide_step_anchor' ) ) :
+	/**
+	 * The setup guide's anchor for one checklist step, inside its section.
+	 *
+	 * Empty until the guide on unhurried.skin has an anchor per step: a step's
+	 * link then opens its section. The anchors are filled in here once the
+	 * live guide carries them, never before, so no link leads to an anchor
+	 * that is not there.
+	 *
+	 * @since 1.2.3
+	 * @param string $step_id A step's id, e.g. 'home'.
+	 * @return string The anchor's id, or ''.
+	 */
+	function unhurried_guide_step_anchor( $step_id ) {
+		$anchors = array();
+		/**
+		 * Filters the setup guide's anchors for the checklist's steps.
+		 *
+		 * @since 1.2.3
+		 * @param string[] $anchors Step id => anchor id on the guide page. Empty: each step links to its section.
+		 */
+		$anchors = (array) apply_filters( 'unhurried_guide_step_anchors', $anchors );
+		return isset( $anchors[ $step_id ] ) ? sanitize_key( (string) $anchors[ $step_id ] ) : '';
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_guide_step_url' ) ) :
+	/**
+	 * The setup guide's address for one checklist step: its own anchor when
+	 * the guide has one (unhurried_guide_step_anchor()), else its section.
+	 *
+	 * @since 1.2.3
+	 * @param array $step A step from unhurried_setup_steps().
+	 * @return string Not escaped.
+	 */
+	function unhurried_guide_step_url( $step ) {
+		$anchor = isset( $step['id'] ) ? unhurried_guide_step_anchor( (string) $step['id'] ) : '';
+		if ( '' === $anchor ) {
+			$anchor = isset( $step['guide']['section'] ) ? (string) $step['guide']['section'] : '';
+		}
+		return unhurried_guide_url( $anchor );
 	}
 endif;
