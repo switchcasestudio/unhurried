@@ -1485,6 +1485,38 @@ figure.unhurried-frame:not(.unhurried-arch *):has(a:focus-visible) { outline: 2p
 .unhurried-footer-newsletter .wp-block-jetpack-subscriptions :is(input[type="email"], input[type="text"]) { flex: 1; background: transparent; border: 0; color: inherit; }
 .unhurried-footer-newsletter .wp-block-jetpack-subscriptions button { border-radius: 999px; background: var(--wp--preset--color--base); color: var(--wp--preset--color--contrast); border: 0; }
 /* The Newsletter plugin's minimal form, drawn like the search pill (footer and Newsletter band). */
+/* Newsletter's own form (its page, /newsletter/, and its standard form anywhere; 1.2.3): the
+   plugin draws the fields #F4F4F4 with no visible edge, which vanished on the theme's paper. They
+   take the theme's field look, with an edge of 3:1 or more against the page in all 20 looks
+   (Contrast 2 mixed 75% into Base: 3.35:1 at the least, Mist; 3.04:1 on Base 2). The selector
+   outweighs the plugin's own (.tnp-subscription input[type=email]). */
+.wp-site-blocks .tnp-subscription :is(input[type="text"], input[type="email"], select, textarea) {
+	padding: .8rem 1rem;
+	border: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast-2) 75%, var(--wp--preset--color--base));
+	border-radius: 14px;
+	background: var(--wp--preset--color--base);
+	color: var(--wp--preset--color--contrast);
+	font: inherit;
+}
+@media (hover: hover) {
+	.wp-site-blocks .tnp-subscription :is(input[type="text"], input[type="email"], select, textarea):hover { border-color: var(--wp--preset--color--contrast-2); }
+}
+.wp-site-blocks .tnp-subscription label { margin-bottom: .35rem; color: var(--wp--preset--color--contrast-2); font-size: var(--wp--preset--font-size--small); }
+.wp-site-blocks .tnp-subscription .tnp-field { margin-bottom: 1rem; }
+.wp-site-blocks .tnp-subscription input.tnp-submit {
+	width: auto;
+	padding: .85rem 1.5rem;
+	border: 0;
+	border-radius: 999px;
+	background: var(--wp--preset--color--contrast);
+	color: var(--wp--preset--color--base);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+}
+@media (hover: hover) {
+	.wp-site-blocks .tnp-subscription input.tnp-submit:hover { background: var(--wp--preset--color--accent); }
+}
 :is(.unhurried-footer-newsletter, .unhurried-signup) .tnp-subscription-minimal { margin: 0; padding: 0; max-width: 26rem; background: none; }
 .unhurried-signup .tnp-subscription-minimal { margin-inline-start: auto; }
 :is(.unhurried-footer-newsletter, .unhurried-signup) .tnp-subscription-minimal form {
