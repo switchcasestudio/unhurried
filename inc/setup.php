@@ -294,6 +294,20 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 		$form_plugin = unhurried_form_plugin();
 		$forms       = $plugin_cb( $form_plugin['slug'], $form_plugin['name'] );
 		$has_form    = '' !== unhurried_contact_form();
+		$new_form    = unhurried_new_form_url( $form_plugin['slug'] );
+		if ( ! $has_form && '' !== $new_form && 'active' === $forms['state'] ) {
+			// Active with no form (WPForms Lite starts with none; Contact Form 7
+			// does not make its first one again once deleted): its own
+			// new-form screen (1.2.3; the step had no button).
+			$forms['actions'] = array(
+				array(
+					/* translators: %s: Form plugin name. */
+					'label'   => sprintf( __( 'Add a form in %s', 'unhurried' ), $form_plugin['name'] ),
+					'url'     => $new_form,
+					'primary' => true,
+				),
+			);
+		}
 
 		$steps = array(
 			array(
@@ -442,7 +456,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 					'label'   => __( 'Setup guide: Contact Form 7 and WPForms Lite, and when to install them', 'unhurried' ),
 				),
 				'title'   => __( 'Take messages', 'unhurried' ),
-				'text'    => __( 'The Contact page\'s card holds your first form, styled to match, if the form exists when the page is made. Contact Form 7 makes one when it is activated; WPForms Lite starts with none, so make one first (WPForms > Add New Form). A Contact page made earlier keeps its Email us button.', 'unhurried' ),
+				'text'    => __( 'The Contact page\'s card shows your first form, styled to match, once there is one, whether the page was made before or after. Contact Form 7 makes a form the first time it is activated, and not again once that form is deleted; WPForms Lite starts with none. A Contact page made with Unhurried 1.2.2 or earlier keeps its Email us button: put the plugin\'s form block in its card.', 'unhurried' ),
 				'done'    => $has_form,
 				'actions' => $has_form ? array() : $forms['actions'],
 			),
