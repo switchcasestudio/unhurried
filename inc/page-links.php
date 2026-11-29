@@ -868,6 +868,9 @@ if ( ! function_exists( 'unhurried_render_link_panels' ) ) :
 				echo '<li>' . wp_kses( sprintf( $line, $name, esc_html( number_format_i18n( $count ) ) ), array( 'a' => array( 'href' => array() ) ) ) . '</li>';
 			}
 		};
+		$named   = static function ( $id ) {
+			return '<a href="' . esc_url( (string) get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
+		};
 		$serving = unhurried_pages_serving_keys();
 		$chosen  = unhurried_chosen_pages();
 
@@ -936,25 +939,50 @@ if ( ! function_exists( 'unhurried_render_link_panels' ) ) :
 				<h3><?php esc_html_e( 'Pages you chose', 'unhurried' ); ?></h3>
 				<?php
 				foreach ( $chosen as $key => $page_id ) :
-					$title = isset( $pages[ $key ]['title'] ) ? $pages[ $key ]['title'] : $key;
+					$title  = isset( $pages[ $key ]['title'] ) ? $pages[ $key ]['title'] : $key;
+					$serves = unhurried_find_page( $key );
+					$status = (string) get_post_status( $page_id );
+					if ( $serves && (int) $serves->ID === (int) $page_id ) {
+						$line = sprintf(
+							/* translators: 1: The theme's page, e.g. Contact, 2: The page chosen for it, linked to its editor, 3: Its address. */
+							__( 'Buttons and links to %1$s follow %2$s (%3$s).', 'unhurried' ),
+							esc_html( $title ),
+							$named( $page_id ),
+							esc_html( (string) wp_make_link_relative( get_permalink( $page_id ) ) )
+						);
+					} elseif ( $serves ) {
+						$line = sprintf(
+							/* translators: 1: The theme's page, e.g. Contact, 2: The page that is that page now, linked to its editor, 3: Its address, 4: The page chosen for it, linked to its editor. */
+							__( 'Not in use: %2$s (%3$s) is now the page for %1$s, so buttons and links to %1$s follow it, not %4$s.', 'unhurried' ),
+							esc_html( $title ),
+							$named( $serves->ID ),
+							esc_html( (string) wp_make_link_relative( get_permalink( $serves ) ) ),
+							$named( $page_id )
+						);
+					} elseif ( 'publish' !== $status ) {
+						$object = get_post_status_object( $status );
+						$line   = sprintf(
+							/* translators: 1: The theme's page, e.g. Contact, 2: The page chosen for it, linked to its editor, 3: Its status, e.g. Draft or Trash. */
+							__( 'Not in use: %2$s, chosen for %1$s, is not published (%3$s). Buttons and links to %1$s wait until a page for it is published.', 'unhurried' ),
+							esc_html( $title ),
+							$named( $page_id ),
+							esc_html( $object ? (string) $object->label : $status )
+						);
+					} else {
+						$line = sprintf(
+							/* translators: 1: The theme's page, e.g. Contact, 2: The page chosen for it, linked to its editor. */
+							__( 'Not in use: buttons and links to %1$s do not follow %2$s now.', 'unhurried' ),
+							esc_html( $title ),
+							$named( $page_id )
+						);
+					}
 					?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="unhurried_unlink_page">
 					<input type="hidden" name="key" value="<?php echo esc_attr( $key ); ?>">
 					<?php wp_nonce_field( 'unhurried_unlink_page' ); ?>
 					<p>
-						<?php
-						echo wp_kses(
-							sprintf(
-								/* translators: 1: The theme's page, e.g. Contact, 2: The page chosen for it, linked to its editor, 3: Its address. */
-								__( 'Buttons and links to %1$s follow %2$s (%3$s).', 'unhurried' ),
-								esc_html( $title ),
-								'<a href="' . esc_url( (string) get_edit_post_link( $page_id, 'raw' ) ) . '">' . esc_html( get_the_title( $page_id ) ) . '</a>',
-								esc_html( (string) wp_make_link_relative( get_permalink( $page_id ) ) )
-							),
-							array( 'a' => array( 'href' => array() ) )
-						);
-						?>
+						<?php echo wp_kses( $line, array( 'a' => array( 'href' => array() ) ) ); ?>
 						<button type="submit" class="button-link"><?php esc_html_e( 'Stop using it', 'unhurried' ); ?></button>
 					</p>
 				</form>
@@ -981,7 +1009,7 @@ if ( ! function_exists( 'unhurried_render_link_panels' ) ) :
 		if ( $scan['resolved'] ) :
 			$buttons   = (int) array_sum( $scan['resolved'] );
 			$can_write = unhurried_can_write_links();
-			$writable  = $can_write && unhurried_links_writable( $scan );
+			$writable  = $can_write ? unhurried_links_writable( $scan ) : 0;
 			?>
 			<div class="ua-links ua-links-lasting">
 				<p>
@@ -997,9 +1025,9 @@ if ( ! function_exists( 'unhurried_render_link_panels' ) ) :
 					if ( $writable ) {
 						esc_html_e( 'With another theme, or with Unhurried 1.2.2 or earlier, such a button or link leads nowhere. To keep it working there too, write the addresses into the pages; each page keeps its earlier version under Revisions.', 'unhurried' );
 					} elseif ( $can_write ) {
-						esc_html_e( 'With another theme, or with Unhurried 1.2.2 or earlier, such a button or link leads nowhere. The theme writes the addresses into a page only when that page can keep its earlier version under Revisions, and revisions are off for these pages, so it does not offer it here.', 'unhurried' );
+						esc_html_e( 'With another theme, or with Unhurried 1.2.2 or earlier, such a button or link leads nowhere. The theme writes the addresses into a page only when you may edit it, its earlier version will stay under Revisions, and saving it would change nothing but the addresses. None of these pages meets all three here, so it does not offer it.', 'unhurried' );
 					} else {
-						esc_html_e( 'With another theme, or with Unhurried 1.2.2 or earlier, such a button or link leads nowhere. The theme can write the addresses into the pages for a user allowed to save unfiltered HTML on this site, such as the administrator of a single site or a network\'s super admin. For anyone else WordPress would filter every page as it saved it, which can strip parts of it, so the theme does not offer it here.', 'unhurried' );
+						esc_html_e( 'With another theme, or with Unhurried 1.2.2 or earlier, such a button or link leads nowhere. The theme writes the addresses into the pages only for a user whose saves WordPress does not filter. On this site it filters yours, which can strip parts of a page, so it does not offer it here.', 'unhurried' );
 					}
 					?>
 				</p>
@@ -1010,7 +1038,7 @@ if ( ! function_exists( 'unhurried_render_link_panels' ) ) :
 					<button type="submit" class="button">
 						<?php
 						/* translators: %s: Number of addresses. */
-						echo esc_html( sprintf( _n( 'Write %s address into the pages', 'Write %s addresses into the pages', $buttons, 'unhurried' ), number_format_i18n( $buttons ) ) );
+						echo esc_html( sprintf( _n( 'Write %s address into the pages', 'Write %s addresses into the pages', $writable, 'unhurried' ), number_format_i18n( $writable ) ) );
 						?>
 					</button>
 				</form>
@@ -1029,22 +1057,49 @@ if ( ! function_exists( 'unhurried_links_notice' ) ) :
 	 * @return void
 	 */
 	function unhurried_links_notice() {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read only, to say what a checked action did; numbers and a fixed word only.
-		$done    = isset( $_GET['unhurried_links'] ) ? sanitize_key( wp_unslash( $_GET['unhurried_links'] ) ) : '';
-		$n       = isset( $_GET['n'] ) ? absint( $_GET['n'] ) : 0;
-		$m       = isset( $_GET['m'] ) ? absint( $_GET['m'] ) : 0;
-		$skipped = isset( $_GET['skipped'] ) ? absint( $_GET['skipped'] ) : 0;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read only, to say what a checked action did; numbers, a fixed word and a key to its list of pages only.
+		$done      = isset( $_GET['unhurried_links'] ) ? sanitize_key( wp_unslash( $_GET['unhurried_links'] ) ) : '';
+		$n         = isset( $_GET['n'] ) ? absint( $_GET['n'] ) : 0;
+		$m         = isset( $_GET['m'] ) ? absint( $_GET['m'] ) : 0;
+		$revisions = isset( $_GET['revisions'] ) ? absint( $_GET['revisions'] ) : 0;
+		$filtered  = isset( $_GET['filtered'] ) ? absint( $_GET['filtered'] ) : 0;
+		$token     = isset( $_GET['report'] ) ? sanitize_key( wp_unslash( $_GET['report'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$found   = '' !== $token ? get_transient( 'unhurried_links_report_' . $token ) : false;
+		$listed  = static function ( $ids ) {
+			$out = array();
+			foreach ( (array) $ids as $id ) {
+				if ( current_user_can( 'edit_post', (int) $id ) ) {
+					$out[] = '' !== get_the_title( (int) $id ) ? get_the_title( (int) $id ) : '#' . (int) $id;
+				}
+			}
+			return $out;
+		};
+		$mine    = is_array( $found ) && isset( $found['user'] ) && get_current_user_id() === (int) $found['user'];
+		$changed = $mine && isset( $found['changed'] ) ? $listed( $found['changed'] ) : array();
+		$lost    = $mine && isset( $found['lost'] ) ? $listed( $found['lost'] ) : array();
 		if ( 'written' === $done ) {
 			$places = max( 1, $m );
 			/* translators: %s: Number of addresses. */
 			$text = sprintf( _n( '%s address written into its page.', '%s addresses written into their pages.', $n, 'unhurried' ), number_format_i18n( $n ) );
-			if ( $n ) {
+			if ( $n && ! $lost ) {
 				$text .= ' ' . _n( 'The page keeps its earlier version under Revisions.', 'Each page keeps its earlier version under Revisions.', $places, 'unhurried' );
 			}
-			if ( $skipped ) {
+			if ( $changed ) {
+				/* translators: %s: Titles of pages, posts or templates, e.g. Home and Contact. */
+				$text .= ' ' . sprintf( __( 'What was saved in %s is not only the new addresses: something on this site changed the content as it was saved.', 'unhurried' ), wp_sprintf( '%l', $changed ) );
+			}
+			if ( $lost ) {
+				/* translators: %s: Titles of pages, posts or templates, e.g. Home and Contact. */
+				$text .= ' ' . sprintf( __( 'No revision holds the earlier version of %s.', 'unhurried' ), wp_sprintf( '%l', $lost ) );
+			}
+			if ( $revisions ) {
 				/* translators: %s: Number of pages, posts or templates. */
-				$text .= ' ' . sprintf( _n( '%s place was left as it is: revisions are off for it, so the change could not be undone.', '%s places were left as they are: revisions are off for them, so the change could not be undone.', $skipped, 'unhurried' ), number_format_i18n( $skipped ) );
+				$text .= ' ' . sprintf( _n( '%s place was left as it is: WordPress keeps fewer than two revisions of it, so its earlier version would not stay under Revisions.', '%s places were left as they are: WordPress keeps fewer than two revisions of them, so their earlier versions would not stay under Revisions.', $revisions, 'unhurried' ), number_format_i18n( $revisions ) );
+			}
+			if ( $filtered ) {
+				/* translators: %s: Number of pages, posts or templates. */
+				$text .= ' ' . sprintf( _n( '%s place was left as it is: saving it here would change more than its addresses, because a plugin or setting changes content as it is saved. Set its links in the editor instead.', '%s places were left as they are: saving them here would change more than their addresses, because a plugin or setting changes content as it is saved. Set their links in the editor instead.', $filtered, 'unhurried' ), number_format_i18n( $filtered ) );
 			}
 		} elseif ( 'linked' === $done ) {
 			$text = __( 'Done: the waiting buttons and links now follow the page you chose.', 'unhurried' );
@@ -1161,11 +1216,12 @@ endif;
 
 if ( ! function_exists( 'unhurried_can_write_links' ) ) :
 	/**
-	 * Whether this user can have the addresses written into the pages with
-	 * nothing but the links changing: only a user allowed to save unfiltered
-	 * HTML on this site, and only while WordPress's HTML filter is not set on
-	 * saved content. For anyone else WordPress would filter every whole page
-	 * (and the revision saved first) as it saved it.
+	 * Whether this user can have the addresses written into the pages: only a
+	 * user who may change the theme's options and save unfiltered HTML on
+	 * this site, while WordPress's HTML filter is not set on what they save.
+	 * For anyone else WordPress would filter every whole page (and the
+	 * revision saved first) as it saved it. Each place is checked again on
+	 * its own (unhurried_link_write_check()).
 	 *
 	 * @since 1.2.3
 	 * @return bool
@@ -1175,26 +1231,117 @@ if ( ! function_exists( 'unhurried_can_write_links' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'unhurried_content_as_saved' ) ) :
+	/**
+	 * What WordPress would store as a post's content if the post were saved
+	 * with the given content, found without saving: the content goes the way
+	 * wp_update_post() and wp_insert_post() take it, slashed as they slash it,
+	 * through the pre_post_content and content_save_pre filters (a plugin's
+	 * as well as WordPress's), emoji encoding on a utf8 table and the
+	 * wp_insert_post_data filter, then unslashed as it is stored.
+	 *
+	 * @since 1.2.3
+	 * @param WP_Post $post    The post as it is stored.
+	 * @param string  $content The content to try, unslashed.
+	 * @return string
+	 */
+	function unhurried_content_as_saved( $post, $content ) {
+		global $wpdb;
+
+		// The way wp_update_post does it: the stored fields, slashed, and the content, slashed by its caller.
+		$postarr                 = wp_slash( $post->to_array() );
+		$postarr['post_content'] = wp_slash( (string) $content );
+		// Then the way wp_insert_post does it.
+		$unsanitized = $postarr;
+		unset( $postarr['filter'] );
+		$postarr = sanitize_post( $postarr, 'db' );
+		$data    = array();
+		foreach ( array( 'post_author', 'post_date', 'post_date_gmt', 'post_content', 'post_content_filtered', 'post_title', 'post_excerpt', 'post_status', 'post_type', 'comment_status', 'ping_status', 'post_password', 'post_name', 'to_ping', 'pinged', 'post_modified', 'post_modified_gmt', 'post_parent', 'menu_order', 'post_mime_type', 'guid' ) as $field ) {
+			$data[ $field ] = isset( $postarr[ $field ] ) ? $postarr[ $field ] : '';
+		}
+		if ( 'utf8' === $wpdb->get_col_charset( $wpdb->posts, 'post_content' ) ) {
+			$data['post_content'] = wp_encode_emoji( $data['post_content'] );
+		}
+		/** This filter is documented in wp-includes/post.php */
+		$data = apply_filters( 'wp_insert_post_data', $data, $postarr, $unsanitized, true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter, applied as wp_insert_post() applies it, to see what a save would store.
+		return (string) wp_unslash( $data['post_content'] );
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_links_rewritten' ) ) :
+	/**
+	 * Some saved content with each page marker whose page is published turned
+	 * into that page's address, by WordPress's HTML API, and how many.
+	 *
+	 * @since 1.2.3
+	 * @param string $content Saved content.
+	 * @return array{0: string, 1: int} The content with the addresses, and their number.
+	 */
+	function unhurried_links_rewritten( $content ) {
+		$tags = new WP_HTML_Tag_Processor( (string) $content );
+		$here = 0;
+		while ( $tags->next_tag( 'A' ) ) {
+			$slug = unhurried_marker_slug( $tags->get_attribute( 'href' ) );
+			$url  = '' !== $slug ? unhurried_marker_target( $slug ) : '';
+			if ( '' !== $url ) {
+				$tags->set_attribute( 'href', $url );
+				++$here;
+			}
+		}
+		return array( $here ? $tags->get_updated_html() : (string) $content, $here );
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_link_write_check' ) ) :
+	/**
+	 * Whether the addresses can be written into one page, post, template or
+	 * pattern with its earlier version kept and nothing else changing, and if
+	 * not, why. '' when they can; 'edit' when the user may not edit it;
+	 * 'revisions' when WordPress keeps fewer than two revisions of it (the
+	 * revision saved first and WordPress's own of the new version make two,
+	 * so with one kept the earlier version would go); 'filtered' when saving
+	 * its content unchanged would already change it (a plugin's or
+	 * WordPress's save filters), so a write would change more than the
+	 * addresses.
+	 *
+	 * @since 1.2.3
+	 * @param WP_Post|null $post The place, as stored.
+	 * @return string
+	 */
+	function unhurried_link_write_check( $post ) {
+		if ( ! $post instanceof WP_Post || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return 'edit';
+		}
+		$keep = (int) wp_revisions_to_keep( $post );
+		if ( 0 <= $keep && $keep < 2 ) {
+			return 'revisions';
+		}
+		$stored = (string) $post->post_content;
+		return unhurried_content_as_saved( $post, $stored ) === $stored ? '' : 'filtered';
+	}
+endif;
+
 if ( ! function_exists( 'unhurried_links_writable' ) ) :
 	/**
-	 * Whether writing the addresses in would change anything that can be
-	 * undone: some page, post, template or pattern holding a marker whose page
-	 * is published, that the user may edit and whose revisions are on (the
-	 * write action leaves the others as they are). Stops at the first one, so
-	 * where revisions are on it reads a single post.
+	 * How many addresses writing them in would write: those in the pages,
+	 * posts, templates and patterns that pass unhurried_link_write_check(),
+	 * counted as the write action counts them. The others are left as they
+	 * are.
 	 *
 	 * @since 1.2.3
 	 * @param array $scan unhurried_link_scan().
-	 * @return bool
+	 * @return int
 	 */
 	function unhurried_links_writable( $scan ) {
+		$count = 0;
 		foreach ( array_keys( $scan['resolved'] ) as $id ) {
 			$post = get_post( $id );
-			if ( $post && wp_revisions_enabled( $post ) && current_user_can( 'edit_post', $id ) ) {
-				return true;
+			if ( '' === unhurried_link_write_check( $post ) ) {
+				$rewritten = unhurried_links_rewritten( $post->post_content );
+				$count    += $rewritten[1];
 			}
 		}
-		return false;
+		return $count;
 	}
 endif;
 
@@ -1216,8 +1363,14 @@ if ( ! function_exists( 'unhurried_link_page_action' ) ) :
 		if ( ! current_user_can( 'edit_theme_options' ) || ! $page || ! current_user_can( 'edit_post', $page ) || ! isset( $pages[ $key ] ) || '' === $pages[ $key ]['title'] || 'publish' !== get_post_status( $page ) || 'page' !== get_post_type( $page ) || isset( $serving[ $page ] ) ) {
 			wp_die( esc_html__( 'That page cannot be used here: it is not a published page, or it is already one of the theme\'s pages.', 'unhurried' ), '', array( 'back_link' => true ) );
 		}
+		$chosen   = (array) get_option( 'unhurried_chosen_pages', array() );
+		$previous = isset( $chosen[ $key ] ) ? (int) $chosen[ $key ] : 0;
+		if ( $previous && $previous !== $page ) {
+			// The page chosen before for this key (say, now in the trash) must
+			// not take the key back if it is published again.
+			delete_post_meta( $previous, '_unhurried_page', $key );
+		}
 		update_post_meta( $page, '_unhurried_page', $key );
-		$chosen         = (array) get_option( 'unhurried_chosen_pages', array() );
 		$chosen[ $key ] = $page;
 		update_option( 'unhurried_chosen_pages', $chosen, false );
 		unhurried_link_scan_forget();
@@ -1279,69 +1432,94 @@ if ( ! function_exists( 'unhurried_write_links_action' ) ) :
 	/**
 	 * Writes the address of each resolved page marker into the content that
 	 * holds it, so those buttons keep working with another theme or an
-	 * earlier Unhurried. Only on the owner's request (About Unhurried), each
-	 * change saved as a new revision; markers still waiting stay markers.
+	 * earlier Unhurried. Only on the owner's request (About Unhurried), and
+	 * only where unhurried_link_write_check() finds that the earlier version
+	 * will stay under Revisions and that a save changes nothing else; each
+	 * change is read back afterwards, with the revision that holds the
+	 * earlier version, and the notice says where either is not as expected.
+	 * Markers still waiting stay markers.
 	 *
 	 * @since 1.2.3
 	 * @return void
 	 */
 	function unhurried_write_links_action() {
 		check_admin_referer( 'unhurried_write_links' );
+		if ( ! current_user_can( 'edit_theme_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'unhurried' ), '', array( 'back_link' => true ) );
+		}
 		if ( ! unhurried_can_write_links() ) {
-			wp_die( esc_html__( 'Only a user allowed to save unfiltered HTML on this site can have the addresses written into the pages: for anyone else WordPress would filter each whole page as it saved it.', 'unhurried' ), '', array( 'back_link' => true ) );
+			wp_die( esc_html__( 'The addresses can be written into the pages only for a user whose saves WordPress does not filter. On this site it filters yours, which can strip parts of a page.', 'unhurried' ), '', array( 'back_link' => true ) );
 		}
 		$scan    = unhurried_link_scan( true );
-		$written = 0;
-		$places  = 0;
-		$skipped = 0;
+		$report  = array(
+			'unhurried_links' => 'written',
+			'n'               => 0,
+			'm'               => 0,
+			'revisions'       => 0,
+			'filtered'        => 0,
+		);
+		$changed = array();
+		$lost    = array();
 		foreach ( array_keys( $scan['resolved'] ) as $id ) {
-			if ( ! current_user_can( 'edit_post', $id ) ) {
+			$post  = get_post( $id );
+			$check = unhurried_link_write_check( $post );
+			if ( 'revisions' === $check || 'filtered' === $check ) {
+				++$report[ $check ];
 				continue;
 			}
-			// Only where the change can be undone: the version as it is now is
-			// kept as a revision first.
-			$post = get_post( $id );
-			if ( ! $post || ! wp_revisions_enabled( $post ) ) {
-				++$skipped;
+			if ( '' !== $check ) {
 				continue;
 			}
-			$tags = new WP_HTML_Tag_Processor( (string) get_post_field( 'post_content', $id, 'raw' ) );
-			$here = 0;
-			while ( $tags->next_tag( 'A' ) ) {
-				$slug = unhurried_marker_slug( $tags->get_attribute( 'href' ) );
-				$url  = '' !== $slug ? unhurried_marker_target( $slug ) : '';
-				if ( '' !== $url ) {
-					$tags->set_attribute( 'href', $url );
-					++$here;
-				}
-			}
-			if ( ! $here ) {
+			$old       = (string) $post->post_content;
+			$rewritten = unhurried_links_rewritten( $old );
+			if ( ! $rewritten[1] ) {
 				continue;
 			}
+			// The version as it is now is kept as a revision first.
 			wp_save_post_revision( $id );
 			$saved = wp_update_post(
 				array(
 					'ID'           => $id,
-					'post_content' => wp_slash( $tags->get_updated_html() ),
+					'post_content' => wp_slash( $rewritten[0] ),
 				),
 				true
 			);
-			if ( ! is_wp_error( $saved ) ) {
-				$written += $here;
-				++$places;
+			if ( is_wp_error( $saved ) ) {
+				continue;
+			}
+			$report['n'] += $rewritten[1];
+			++$report['m'];
+			// Read back: only the addresses should have changed.
+			if ( (string) get_post_field( 'post_content', $id, 'raw' ) !== $rewritten[0] ) {
+				$changed[] = $id;
+			}
+			// And a revision should hold the content as it was.
+			$kept = false;
+			foreach ( wp_get_post_revisions( $id, array( 'check_enabled' => false ) ) as $revision ) {
+				if ( (string) $revision->post_content === $old ) {
+					$kept = true;
+					break;
+				}
+			}
+			if ( ! $kept ) {
+				$lost[] = $id;
 			}
 		}
-		wp_safe_redirect(
-			add_query_arg(
+		if ( $changed || $lost ) {
+			// The pages to name in the notice, kept for its view under a key the
+			// address carries (a long list would not fit in the address).
+			$report['report'] = strtolower( wp_generate_password( 12, false ) );
+			set_transient(
+				'unhurried_links_report_' . $report['report'],
 				array(
-					'unhurried_links' => 'written',
-					'n'               => $written,
-					'm'               => $places,
-					'skipped'         => $skipped,
+					'user'    => get_current_user_id(),
+					'changed' => $changed,
+					'lost'    => $lost,
 				),
-				admin_url( 'themes.php?page=unhurried-about' )
-			) . '#unhurried-setup'
-		);
+				10 * MINUTE_IN_SECONDS
+			);
+		}
+		wp_safe_redirect( add_query_arg( $report, admin_url( 'themes.php?page=unhurried-about' ) ) . '#unhurried-setup' );
 		exit;
 	}
 endif;
