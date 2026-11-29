@@ -409,7 +409,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 					'label'   => __( 'Setup guide: which order to make your pages in', 'unhurried' ),
 				),
 				'title'   => __( 'Add your pages', 'unhurried' ),
-				'text'    => __( 'Each one opens ready-made, with its layout and template. Edit the words and photos, then publish. A page called Contact also turns on the header button.', 'unhurried' ),
+				'text'    => __( 'Each one opens ready-made, with its layout and template. Edit the words and photos, then publish. A page called Contact also turns on the header button. Make them in any order: a button to a page you have not published yet stays hidden from visitors, and appears once you publish that page.', 'unhurried' ),
 				'done'    => $pages_done,
 				'actions' => $page_links,
 			),
@@ -472,7 +472,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 					'label'   => __( 'Setup guide: the Newsletter plugin, and when to install it', 'unhurried' ),
 				),
 				'title'   => __( 'Collect newsletter signups', 'unhurried' ),
-				'text'    => __( 'The free Newsletter plugin keeps subscribers in your own WordPress. Once it is active, its form fills the footer\'s newsletter row and each Newsletter band you add from then on. A footer saved in the Site Editor before, or a band added before, keeps its RSS button.', 'unhurried' ),
+				'text'    => __( 'The free Newsletter plugin keeps subscribers in your own WordPress. Once it is active, its form takes the place of the RSS button in the footer and in Newsletter bands, whenever they were made.', 'unhurried' ),
 				'done'    => 'active' === $newsletter['state'] || 'active' === unhurried_plugin_state( 'jetpack' ),
 				'actions' => $newsletter['actions'],
 			),
@@ -563,6 +563,34 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 				</p>
 			</div>
 			<div class="ua-setup-bar" aria-hidden="true"><span style="width:<?php echo esc_attr( (string) ( $progress['total'] ? round( 100 * $progress['done'] / $progress['total'] ) : 0 ) ); ?>%"></span></div>
+			<?php
+			// Buttons saved at "#" by Unhurried 1.2.0 to 1.2.2 (1.2.3): the theme
+			// cannot tell them from an owner's own, so it shows where they are.
+			$dead = unhurried_dead_buttons();
+			if ( $dead ) :
+				?>
+			<div class="ua-dead">
+				<h3><?php esc_html_e( 'Buttons that lead nowhere', 'unhurried' ); ?></h3>
+				<p><?php esc_html_e( 'These pages have buttons that link to #, which goes nowhere. Unhurried 1.2.2 and earlier saved a button that way when the page it leads to did not exist yet. Open each page, select each such button, and set its link or remove it.', 'unhurried' ); ?></p>
+				<ul>
+					<?php foreach ( $dead as $dead_page ) : ?>
+					<li>
+						<?php
+						echo wp_kses(
+							sprintf(
+								/* translators: 1: Page title, linked to the editor, 2: Number of buttons. */
+								_n( '%1$s: %2$s button', '%1$s: %2$s buttons', (int) $dead_page['count'], 'unhurried' ),
+								'<a href="' . esc_url( $dead_page['edit'] ) . '">' . esc_html( $dead_page['title'] ) . '</a>',
+								esc_html( number_format_i18n( (int) $dead_page['count'] ) )
+							),
+							array( 'a' => array( 'href' => array() ) )
+						);
+						?>
+					</li>
+					<?php endforeach; ?>
+				</ul>
+			</div>
+			<?php endif; ?>
 			<ol class="ua-steps">
 				<?php foreach ( $steps as $step ) : ?>
 					<?php

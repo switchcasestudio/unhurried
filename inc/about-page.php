@@ -98,6 +98,10 @@ if ( ! function_exists( 'unhurried_about_styles' ) ) :
 .unhurried-about .ua-step .ua-step-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .unhurried-about .ua-step .ua-is-done { color: #5A564E; border-color: #D8D5CE; }
 .unhurried-about .ua-step .ua-step-guide { margin-top: 6px; font-size: 13px; }
+.unhurried-about .ua-dead { border: 1px solid #B23E12; border-radius: 14px; padding: 14px 18px; margin: 0 0 18px; }
+.unhurried-about .ua-dead h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.unhurried-about .ua-dead p { margin: 0 0 6px; color: #3b3830; max-width: 70ch; }
+.unhurried-about .ua-dead ul { margin: 0 0 0 18px; list-style: disc; }
 CSS;
 		wp_register_style( 'unhurried-about', false, array(), wp_get_theme( get_template() )->get( 'Version' ) );
 		wp_enqueue_style( 'unhurried-about' );

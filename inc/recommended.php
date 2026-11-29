@@ -444,7 +444,7 @@ if ( ! function_exists( 'unhurried_render_plugins_card' ) ) :
 				<?php
 				printf(
 					/* translators: %s: Link to the setup guide's section on plugins, "The setup guide". */
-					esc_html__( 'Nothing installs on its own, and none of these links is an affiliate link. %s says what each plugin adds, and why to install it before you make your pages.', 'unhurried' ),
+					esc_html__( 'Nothing installs on its own, and none of these links is an affiliate link. %s says what each plugin adds.', 'unhurried' ),
 					'<a href="' . esc_url( unhurried_guide_url( 'plugins' ) ) . '">' . esc_html__( 'The setup guide', 'unhurried' ) . '</a>'
 				);
 				?>
