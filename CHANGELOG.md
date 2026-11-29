@@ -12,6 +12,7 @@ All notable changes to the free Unhurried theme.
 - **The Unhurried Pro card: no refunds, except where the law requires one.** Its three wordings (`shop`, `time`, `proof`) ended "All sales are final."; they now end "Pro is a digital download, so there are no refunds, except where the law requires one." (the owner's rule).
 - **No affiliate claim.** The readme and the plugins card said some links on the setup guide are affiliate links. The guide has none, and no outside link the theme prints carries a code (WordPress.org, unhurried.skin, switchcasestudio.com, Google Maps; checked 2026-11-28); both now say no link in the theme is an affiliate link.
 - **Readme and README use WordPress 7's button names:** Appearance > Themes > Add Theme (was Add New), Pages > Add Page.
+- **The checklist's Done, Optional and To do labels meet WCAG AA contrast** on About Unhurried (#6B665D and #B23E12 on the card, 5.2:1 and 5.3:1; they were 3.3:1 and 4.0:1). Found by axe on the screen this release changes.
 
 ## 1.2.1 (2026-11-28)
 
