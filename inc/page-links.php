@@ -648,41 +648,544 @@ if ( ! function_exists( 'unhurried_swap_footer_line' ) ) :
 	}
 endif;
 
-if ( ! function_exists( 'unhurried_dead_buttons' ) ) :
+/* ── What About Unhurried shows: buttons waiting, lasting links, buttons at "#" ── */
+
+if ( ! function_exists( 'unhurried_link_scan' ) ) :
 	/**
-	 * Pages whose buttons link to a plain "#", which leads nowhere.
-	 *
-	 * Unhurried 1.2.0 to 1.2.2 wrote "#" into a ready-made page's button when
-	 * the page it points to did not exist yet. Such a "#" cannot be told from
-	 * one an owner chose, so it is not changed; About Unhurried lists the
-	 * pages that hold one, for the owner to set each link.
+	 * Reads every page, post, template, template part and synced pattern
+	 * (not in the trash) for buttons at a plain "#" and for page markers, with
+	 * WordPress's HTML API. One database read; run on About Unhurried and by
+	 * its actions only, never on other screens or on the front end.
 	 *
 	 * @since 1.2.3
-	 * @return array[] Each: id, title, count, edit (the editor's address).
+	 * @return array{dead: array<int,int>, waiting: array<string,array<int,int>>, resolved: array<int,int>} Post ID => count; waiting by page key.
 	 */
-	function unhurried_dead_buttons() {
+	function unhurried_link_scan() {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- About Unhurried only: one read of the pages whose saved content holds a button at "#", which no WordPress query offers.
+		$out = array(
+			'dead'     => array(),
+			'waiting'  => array(),
+			'resolved' => array(),
+		);
+		if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return $out;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- About Unhurried only: one read of the content that holds a button at "#" or a page marker, which no WordPress query offers.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT ID, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status IN ( 'publish', 'future', 'private', 'pending', 'draft' ) AND post_content LIKE %s ORDER BY menu_order, post_title",
-				'%' . $wpdb->esc_like( 'href="#"' ) . '%'
+				"SELECT ID, post_content FROM {$wpdb->posts} WHERE post_type IN ( 'page', 'post', 'wp_template', 'wp_template_part', 'wp_block' ) AND post_status IN ( 'publish', 'future', 'private', 'pending', 'draft' ) AND ( post_content LIKE %s OR post_content LIKE %s ) ORDER BY post_type, menu_order, post_title",
+				'%' . $wpdb->esc_like( 'href="#"' ) . '%',
+				'%' . $wpdb->esc_like( 'unhurried-page-' ) . '%'
 			)
 		);
 
-		$pages = array();
 		foreach ( (array) $rows as $row ) {
-			$count = preg_match_all( '/<a\b[^>]*\bclass="[^"]*\bwp-block-button__link\b[^"]*"[^>]*\bhref="#"/', (string) $row->post_content );
-			if ( $count ) {
-				$pages[] = array(
-					'id'    => (int) $row->ID,
-					'title' => get_the_title( (int) $row->ID ),
-					'count' => (int) $count,
-					'edit'  => (string) get_edit_post_link( (int) $row->ID, 'raw' ),
-				);
+			$id   = (int) $row->ID;
+			$tags = new WP_HTML_Tag_Processor( (string) $row->post_content );
+			while ( $tags->next_tag( 'A' ) ) {
+				$href = $tags->get_attribute( 'href' );
+				if ( '#' === $href && $tags->has_class( 'wp-block-button__link' ) ) {
+					$out['dead'][ $id ] = ( isset( $out['dead'][ $id ] ) ? $out['dead'][ $id ] : 0 ) + 1;
+					continue;
+				}
+				$slug = unhurried_marker_slug( $href );
+				if ( '' === $slug ) {
+					continue;
+				}
+				if ( '' === unhurried_marker_target( $slug ) ) {
+					$out['waiting'][ $slug ][ $id ] = ( isset( $out['waiting'][ $slug ][ $id ] ) ? $out['waiting'][ $slug ][ $id ] : 0 ) + 1;
+				} else {
+					$out['resolved'][ $id ] = ( isset( $out['resolved'][ $id ] ) ? $out['resolved'][ $id ] : 0 ) + 1;
+				}
 			}
 		}
-		return $pages;
+		return $out;
 	}
 endif;
+
+if ( ! function_exists( 'unhurried_dead_buttons' ) ) :
+	/**
+	 * Pages, posts, templates, template parts and synced patterns whose
+	 * buttons link to a plain "#", which leads nowhere.
+	 *
+	 * Unhurried 1.2.0 to 1.2.2 wrote "#" into a ready-made page's button when
+	 * the page it points to did not exist yet. Such a "#" cannot be told from
+	 * one an owner chose, so it is not changed; About Unhurried lists where
+	 * they are, for the owner to set each link.
+	 *
+	 * @since 1.2.3
+	 * @param array|null $scan unhurried_link_scan(), when already read.
+	 * @return array[] Each: id, title, type (its kind, in words), count, edit (the editor's address).
+	 */
+	function unhurried_dead_buttons( $scan = null ) {
+		$scan  = is_array( $scan ) ? $scan : unhurried_link_scan();
+		$found = array();
+		foreach ( $scan['dead'] as $id => $count ) {
+			$found[] = unhurried_link_place( $id, $count );
+		}
+		return $found;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_link_place' ) ) :
+	/**
+	 * Where buttons sit, for a list on About Unhurried.
+	 *
+	 * @since 1.2.3
+	 * @param int $id    Post ID.
+	 * @param int $count How many buttons.
+	 * @return array{id:int, title:string, type:string, count:int, edit:string}
+	 */
+	function unhurried_link_place( $id, $count ) {
+		$type  = get_post_type( $id );
+		$label = '';
+		if ( 'page' !== $type ) {
+			$object = get_post_type_object( (string) $type );
+			$label  = $object ? (string) $object->labels->singular_name : '';
+		}
+		$title = get_the_title( $id );
+		return array(
+			'id'    => (int) $id,
+			'title' => '' !== $title ? $title : (string) get_post_field( 'post_name', $id ),
+			'type'  => $label,
+			'count' => (int) $count,
+			'edit'  => (string) get_edit_post_link( $id, 'raw' ),
+		);
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_dead_buttons_dismissed' ) ) :
+	/**
+	 * Whether the owner has put the list of buttons at "#" away, and no new
+	 * one has appeared since (more buttons in a place, or a new place).
+	 *
+	 * @since 1.2.3
+	 * @param array<int,int> $dead Post ID => count, from unhurried_link_scan().
+	 * @return bool
+	 */
+	function unhurried_dead_buttons_dismissed( $dead ) {
+		$seen = (array) get_option( 'unhurried_dead_buttons_seen', array() );
+		foreach ( $dead as $id => $count ) {
+			if ( ! isset( $seen[ $id ] ) || (int) $seen[ $id ] < (int) $count ) {
+				return false;
+			}
+		}
+		return true;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_render_link_panels' ) ) :
+	/**
+	 * The link panels on About Unhurried, inside the setup card: buttons
+	 * waiting for a page, buttons at a plain "#", and the offer to write the
+	 * addresses of resolved buttons into the pages.
+	 *
+	 * @since 1.2.3
+	 * @return void
+	 */
+	function unhurried_render_link_panels() {
+		$scan  = unhurried_link_scan();
+		$pages = unhurried_starter_pages();
+		$items = static function ( $places ) {
+			foreach ( $places as $place ) {
+				$name  = '<a href="' . esc_url( $place['edit'] ) . '">' . esc_html( $place['title'] ) . '</a>' . ( '' !== $place['type'] ? ' (' . esc_html( $place['type'] ) . ')' : '' );
+				$count = (int) $place['count'];
+				echo '<li>' . wp_kses(
+					sprintf(
+						/* translators: 1: Page, post or template, linked to its editor, 2: Number of buttons. */
+						_n( '%1$s: %2$s button', '%1$s: %2$s buttons', $count, 'unhurried' ),
+						$name,
+						esc_html( number_format_i18n( $count ) )
+					),
+					array( 'a' => array( 'href' => array() ) )
+				) . '</li>';
+			}
+		};
+
+		if ( $scan['waiting'] ) :
+			?>
+			<div class="ua-links">
+				<h3><?php esc_html_e( 'Buttons waiting for a page', 'unhurried' ); ?></h3>
+				<p><?php esc_html_e( 'These buttons lead to a page that is not published yet, so visitors do not see them. Each appears with the page\'s address once that page is published.', 'unhurried' ); ?></p>
+				<?php
+				foreach ( $scan['waiting'] as $slug => $places ) :
+					$title = isset( $pages[ $slug ]['title'] ) && '' !== $pages[ $slug ]['title'] ? $pages[ $slug ]['title'] : $slug;
+					?>
+				<h4>
+					<?php
+					/* translators: %s: Page title, e.g. Contact. */
+					echo esc_html( sprintf( __( 'Waiting for %s', 'unhurried' ), $title ) );
+					?>
+				</h4>
+				<ul>
+					<?php
+					$list = array();
+					foreach ( $places as $id => $count ) {
+						$list[] = unhurried_link_place( $id, $count );
+					}
+					$items( $list );
+					?>
+				</ul>
+					<?php if ( isset( $pages[ $slug ] ) && '' !== $pages[ $slug ]['title'] ) : ?>
+						<form class="ua-links-choose" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<input type="hidden" name="action" value="unhurried_link_page">
+							<input type="hidden" name="key" value="<?php echo esc_attr( $slug ); ?>">
+							<?php wp_nonce_field( 'unhurried_link_page' ); ?>
+							<label for="ua-links-page-<?php echo esc_attr( $slug ); ?>">
+								<?php
+								/* translators: 1: Page title, e.g. Contact, 2: Its usual address, e.g. /contact/. */
+								echo esc_html( sprintf( __( 'They follow the page at %2$s once it is published. Is your %1$s page at another address? Choose it:', 'unhurried' ), $title, '/' . $slug . '/' ) );
+								?>
+							</label>
+							<select name="page_id" id="ua-links-page-<?php echo esc_attr( $slug ); ?>">
+								<option value="0"><?php esc_html_e( 'Choose a page', 'unhurried' ); ?></option>
+								<?php foreach ( get_pages( array( 'sort_column' => 'post_title' ) ) as $choice ) : ?>
+									<option value="<?php echo esc_attr( (string) $choice->ID ); ?>"><?php echo esc_html( get_the_title( $choice ) ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<button type="submit" class="button">
+								<?php
+								/* translators: %s: Page title, e.g. Contact. */
+								echo esc_html( sprintf( __( 'Use it as %s', 'unhurried' ), $title ) );
+								?>
+							</button>
+						</form>
+					<?php endif; ?>
+				<?php endforeach; ?>
+			</div>
+			<?php
+		endif;
+
+		if ( $scan['dead'] && ! unhurried_dead_buttons_dismissed( $scan['dead'] ) ) :
+			?>
+			<div class="ua-dead">
+				<h3><?php esc_html_e( 'Buttons that lead nowhere', 'unhurried' ); ?></h3>
+				<p><?php esc_html_e( 'These pages, posts, templates and patterns have buttons that link to #, which goes nowhere. Unhurried 1.2.2 and earlier saved a button that way when the page it leads to did not exist yet. Open each one, select each such button, and set its link or remove it.', 'unhurried' ); ?></p>
+				<ul><?php $items( unhurried_dead_buttons( $scan ) ); ?></ul>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="unhurried_dead_seen">
+					<?php wp_nonce_field( 'unhurried_dead_seen' ); ?>
+					<button type="submit" class="button-link"><?php esc_html_e( 'They are as I want them: hide this list until a new one appears', 'unhurried' ); ?></button>
+				</form>
+			</div>
+			<?php
+		endif;
+
+		if ( $scan['resolved'] ) :
+			$buttons = (int) array_sum( $scan['resolved'] );
+			?>
+			<div class="ua-links ua-links-lasting">
+				<p>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: Number of buttons. */
+							_n( '%s button made before its page gets that page\'s address from Unhurried each time it is shown.', '%s buttons made before their pages get those pages\' addresses from Unhurried each time they are shown.', $buttons, 'unhurried' ),
+							number_format_i18n( $buttons )
+						)
+					);
+					echo ' ';
+					esc_html_e( 'With another theme, or with Unhurried 1.2.2 or earlier, such a button leads nowhere. To keep it working there too, write the addresses into the pages; each page keeps its earlier version under Revisions.', 'unhurried' );
+					?>
+				</p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="unhurried_write_links">
+					<?php wp_nonce_field( 'unhurried_write_links' ); ?>
+					<button type="submit" class="button">
+						<?php
+						/* translators: %s: Number of addresses. */
+						echo esc_html( sprintf( _n( 'Write %s address into the pages', 'Write %s addresses into the pages', $buttons, 'unhurried' ), number_format_i18n( $buttons ) ) );
+						?>
+					</button>
+				</form>
+			</div>
+			<?php
+		endif;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_links_notice' ) ) :
+	/**
+	 * What an action on About Unhurried did, said once on its return.
+	 *
+	 * @since 1.2.3
+	 * @return void
+	 */
+	function unhurried_links_notice() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read only, to say what a checked action did; numbers and a fixed word only.
+		$done    = isset( $_GET['unhurried_links'] ) ? sanitize_key( wp_unslash( $_GET['unhurried_links'] ) ) : '';
+		$n       = isset( $_GET['n'] ) ? absint( $_GET['n'] ) : 0;
+		$m       = isset( $_GET['m'] ) ? absint( $_GET['m'] ) : 0;
+		$skipped = isset( $_GET['skipped'] ) ? absint( $_GET['skipped'] ) : 0;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( 'written' === $done ) {
+			/* translators: %s: Number of addresses. */
+			$text = sprintf( _n( '%s address written into its page.', '%s addresses written into their pages.', $n, 'unhurried' ), number_format_i18n( $n ) ) . ' ' . _n( 'The page keeps its earlier version under Revisions.', 'Each page keeps its earlier version under Revisions.', max( 1, $m ), 'unhurried' );
+			if ( $skipped ) {
+				/* translators: %s: Number of pages, posts or templates. */
+				$text .= ' ' . sprintf( _n( '%s place was left as it is: revisions are off for it, so the change could not be undone.', '%s places were left as they are: revisions are off for them, so the change could not be undone.', $skipped, 'unhurried' ), number_format_i18n( $skipped ) );
+			}
+		} elseif ( 'linked' === $done ) {
+			$text = __( 'Done: the waiting buttons now follow the page you chose.', 'unhurried' );
+		} elseif ( 'seen' === $done ) {
+			$text = __( 'The list of buttons that lead nowhere is hidden until a new one appears.', 'unhurried' );
+		} else {
+			return;
+		}
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $text ) . '</p></div>';
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_link_page_action' ) ) :
+	/**
+	 * Names the page that buttons waiting for one of the theme's pages follow:
+	 * marks it as that page (_unhurried_page, as the checklist marks the pages
+	 * it makes), so its address is theirs. Nothing is renamed.
+	 *
+	 * @since 1.2.3
+	 * @return void
+	 */
+	function unhurried_link_page_action() {
+		check_admin_referer( 'unhurried_link_page' );
+		$key   = isset( $_POST['key'] ) ? sanitize_key( wp_unslash( $_POST['key'] ) ) : '';
+		$page  = isset( $_POST['page_id'] ) ? absint( $_POST['page_id'] ) : 0;
+		$pages = unhurried_starter_pages();
+		if ( ! current_user_can( 'edit_theme_options' ) || ! $page || ! current_user_can( 'edit_post', $page ) || ! isset( $pages[ $key ] ) || '' === $pages[ $key ]['title'] || 'publish' !== get_post_status( $page ) || 'page' !== get_post_type( $page ) ) {
+			wp_die( esc_html__( 'That page cannot be used here.', 'unhurried' ), '', array( 'back_link' => true ) );
+		}
+		update_post_meta( $page, '_unhurried_page', $key );
+		unhurried_refresh_pages( unhurried_posts_with_markers( array( $key ) ) );
+		wp_safe_redirect( add_query_arg( 'unhurried_links', 'linked', admin_url( 'themes.php?page=unhurried-about' ) ) . '#unhurried-setup' );
+		exit;
+	}
+endif;
+add_action( 'admin_post_unhurried_link_page', 'unhurried_link_page_action' );
+
+if ( ! function_exists( 'unhurried_dead_seen_action' ) ) :
+	/**
+	 * Puts the list of buttons at "#" away until a new one appears.
+	 *
+	 * @since 1.2.3
+	 * @return void
+	 */
+	function unhurried_dead_seen_action() {
+		check_admin_referer( 'unhurried_dead_seen' );
+		if ( ! current_user_can( 'edit_theme_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'unhurried' ), '', array( 'back_link' => true ) );
+		}
+		$scan = unhurried_link_scan();
+		update_option( 'unhurried_dead_buttons_seen', array_map( 'intval', $scan['dead'] ), false );
+		wp_safe_redirect( add_query_arg( 'unhurried_links', 'seen', admin_url( 'themes.php?page=unhurried-about' ) ) . '#unhurried-setup' );
+		exit;
+	}
+endif;
+add_action( 'admin_post_unhurried_dead_seen', 'unhurried_dead_seen_action' );
+
+if ( ! function_exists( 'unhurried_write_links_action' ) ) :
+	/**
+	 * Writes the address of each resolved page marker into the content that
+	 * holds it, so those buttons keep working with another theme or an
+	 * earlier Unhurried. Only on the owner's request (About Unhurried), each
+	 * change saved as a new revision; markers still waiting stay markers.
+	 *
+	 * @since 1.2.3
+	 * @return void
+	 */
+	function unhurried_write_links_action() {
+		check_admin_referer( 'unhurried_write_links' );
+		if ( ! current_user_can( 'edit_theme_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'unhurried' ), '', array( 'back_link' => true ) );
+		}
+		$scan    = unhurried_link_scan();
+		$written = 0;
+		$places  = 0;
+		$skipped = 0;
+		foreach ( array_keys( $scan['resolved'] ) as $id ) {
+			if ( ! current_user_can( 'edit_post', $id ) ) {
+				continue;
+			}
+			// Only where the change can be undone: the version as it is now is
+			// kept as a revision first.
+			$post = get_post( $id );
+			if ( ! $post || ! wp_revisions_enabled( $post ) ) {
+				++$skipped;
+				continue;
+			}
+			$tags = new WP_HTML_Tag_Processor( (string) get_post_field( 'post_content', $id, 'raw' ) );
+			$here = 0;
+			while ( $tags->next_tag( 'A' ) ) {
+				$slug = unhurried_marker_slug( $tags->get_attribute( 'href' ) );
+				$url  = '' !== $slug ? unhurried_marker_target( $slug ) : '';
+				if ( '' !== $url ) {
+					$tags->set_attribute( 'href', $url );
+					++$here;
+				}
+			}
+			if ( ! $here ) {
+				continue;
+			}
+			wp_save_post_revision( $id );
+			$saved = wp_update_post(
+				array(
+					'ID'           => $id,
+					'post_content' => wp_slash( $tags->get_updated_html() ),
+				),
+				true
+			);
+			if ( ! is_wp_error( $saved ) ) {
+				$written += $here;
+				++$places;
+			}
+		}
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'unhurried_links' => 'written',
+					'n'               => $written,
+					'm'               => $places,
+					'skipped'         => $skipped,
+				),
+				admin_url( 'themes.php?page=unhurried-about' )
+			) . '#unhurried-setup'
+		);
+		exit;
+	}
+endif;
+add_action( 'admin_post_unhurried_write_links', 'unhurried_write_links_action' );
+
+/* ── Page caches ─────────────────────────────────────────────────────────── */
+
+if ( ! function_exists( 'unhurried_posts_with_markers' ) ) :
+	/**
+	 * Pages, posts, templates, template parts and synced patterns that hold a
+	 * marker for one of these page keys.
+	 *
+	 * @since 1.2.3
+	 * @param string[] $keys Page keys, e.g. array( 'contact' ).
+	 * @return int[] Post IDs, at most 500.
+	 */
+	function unhurried_posts_with_markers( $keys ) {
+		global $wpdb;
+
+		$keys = array_values( array_filter( array_map( 'sanitize_key', (array) $keys ) ) );
+		if ( ! $keys ) {
+			return array();
+		}
+		$likes = array();
+		foreach ( $keys as $key ) {
+			$likes[] = '%' . $wpdb->esc_like( 'unhurried-page-' . $key ) . '%';
+		}
+		$where = implode( ' OR ', array_fill( 0, count( $likes ), 'post_content LIKE %s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Only when a page changes status: which content holds a marker for it, to refresh its cached copies. $where is only %s placeholders, one per value in $likes.
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'page', 'post', 'wp_template', 'wp_template_part', 'wp_block' ) AND post_status <> 'trash' AND ( {$where} ) LIMIT 500", $likes ) ) );
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_posts_with_stand_ins' ) ) :
+	/**
+	 * Content that holds one of the theme's stand-ins for a form or a signup
+	 * (Contact cards, Newsletter bands, a saved footer).
+	 *
+	 * @since 1.2.3
+	 * @return int[] Post IDs, at most 500.
+	 */
+	function unhurried_posts_with_stand_ins() {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only when a form plugin is switched on or off or its first form is published: which content holds a stand-in, to refresh its cached copies.
+		$ids = (array) $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( 'page', 'post', 'wp_template', 'wp_template_part', 'wp_block' ) AND post_status <> 'trash' AND ( post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s ) LIMIT 500",
+				'%' . $wpdb->esc_like( 'unhurried-form-slot' ) . '%',
+				'%' . $wpdb->esc_like( 'mailto:hello@example.com' ) . '%',
+				'%' . $wpdb->esc_like( 'unhurried-signup' ) . '%',
+				'%' . $wpdb->esc_like( 'unhurried-footer-newsletter' ) . '%'
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return array_map( 'intval', $ids );
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_refresh_pages' ) ) :
+	/**
+	 * Asks WordPress to refresh its cached copies of these posts
+	 * (clean_post_cache(), whose action page cache plugins can listen to).
+	 *
+	 * @since 1.2.3
+	 * @param int[] $ids Post IDs.
+	 * @return void
+	 */
+	function unhurried_refresh_pages( $ids ) {
+		foreach ( array_unique( array_map( 'intval', (array) $ids ) ) as $id ) {
+			if ( $id ) {
+				clean_post_cache( $id );
+			}
+		}
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_refresh_on_status' ) ) :
+	/**
+	 * When a page is published or stops being published, buttons to it on
+	 * other pages appear or go: refreshes those pages' cached copies. When a
+	 * form is published or goes, the Contact cards' do.
+	 *
+	 * @since 1.2.3
+	 * @param string  $new_status New status.
+	 * @param string  $old_status Old status.
+	 * @param WP_Post $post       The post.
+	 * @return void
+	 */
+	function unhurried_refresh_on_status( $new_status, $old_status, $post ) {
+		if ( $new_status === $old_status || ! $post instanceof WP_Post || ( 'publish' !== $new_status && 'publish' !== $old_status ) ) {
+			return;
+		}
+		if ( 'page' === $post->post_type ) {
+			unhurried_refresh_pages( unhurried_posts_with_markers( array( $post->post_name, (string) get_post_meta( $post->ID, '_unhurried_page', true ) ) ) );
+		} elseif ( in_array( $post->post_type, array( 'wpcf7_contact_form', 'wpforms' ), true ) ) {
+			unhurried_refresh_pages( unhurried_posts_with_stand_ins() );
+		}
+	}
+endif;
+add_action( 'transition_post_status', 'unhurried_refresh_on_status', 10, 3 );
+
+if ( ! function_exists( 'unhurried_refresh_on_rename' ) ) :
+	/**
+	 * When a published page changes its address, buttons to it change theirs.
+	 *
+	 * @since 1.2.3
+	 * @param int     $post_id     Post ID.
+	 * @param WP_Post $post_after  The post now.
+	 * @param WP_Post $post_before The post before.
+	 * @return void
+	 */
+	function unhurried_refresh_on_rename( $post_id, $post_after, $post_before ) {
+		if ( 'page' !== $post_after->post_type || $post_after->post_name === $post_before->post_name || 'publish' !== $post_after->post_status ) {
+			return;
+		}
+		unhurried_refresh_pages( unhurried_posts_with_markers( array( $post_before->post_name, $post_after->post_name, (string) get_post_meta( $post_id, '_unhurried_page', true ) ) ) );
+	}
+endif;
+add_action( 'post_updated', 'unhurried_refresh_on_rename', 10, 3 );
+
+if ( ! function_exists( 'unhurried_refresh_on_plugin' ) ) :
+	/**
+	 * When a form or newsletter plugin is switched on or off, the stand-ins
+	 * change: refreshes the cached copies of the content that holds them. The
+	 * footer is on every page, so a page cache still needs clearing as a whole
+	 * (About Unhurried and the readme say so).
+	 *
+	 * @since 1.2.3
+	 * @param string $plugin Plugin file, e.g. newsletter/plugin.php.
+	 * @return void
+	 */
+	function unhurried_refresh_on_plugin( $plugin ) {
+		if ( preg_match( '#^(contact-form-7|wpforms-lite|wpforms|newsletter|jetpack)/#', (string) $plugin ) ) {
+			unhurried_refresh_pages( unhurried_posts_with_stand_ins() );
+		}
+	}
+endif;
+add_action( 'activated_plugin', 'unhurried_refresh_on_plugin' );
+add_action( 'deactivated_plugin', 'unhurried_refresh_on_plugin' );

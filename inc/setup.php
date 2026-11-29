@@ -414,7 +414,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 					'anchor'  => 'add-your-pages',
 				),
 				'title'   => __( 'Add your pages', 'unhurried' ),
-				'text'    => __( 'Each one opens ready-made, with its layout and template. Edit the words and photos, then publish. A page called Contact also turns on the header button. Make them in any order: a button to a page you have not published yet stays hidden from visitors, and appears once you publish that page.', 'unhurried' ),
+				'text'    => __( 'Each one opens ready-made, with its layout and template. Edit the words and photos, then publish. A page called Contact also turns on the header button. Make them in any order: a button to a page you have not published yet stays hidden from visitors, and appears once you publish that page. Made one of these pages yourself, at another address? Buttons waiting for it are listed above this checklist, where you can choose it.', 'unhurried' ),
 				'done'    => $pages_done,
 				'actions' => $page_links,
 			),
@@ -583,34 +583,11 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 			</div>
 			<div class="ua-setup-bar" aria-hidden="true"><span style="width:<?php echo esc_attr( (string) ( $progress['total'] ? round( 100 * $progress['done'] / $progress['total'] ) : 0 ) ); ?>%"></span></div>
 			<?php
-			// Buttons saved at "#" by Unhurried 1.2.0 to 1.2.2 (1.2.3): the theme
-			// cannot tell them from an owner's own, so it shows where they are.
-			$dead = unhurried_dead_buttons();
-			if ( $dead ) :
-				?>
-			<div class="ua-dead">
-				<h3><?php esc_html_e( 'Buttons that lead nowhere', 'unhurried' ); ?></h3>
-				<p><?php esc_html_e( 'These pages have buttons that link to #, which goes nowhere. Unhurried 1.2.2 and earlier saved a button that way when the page it leads to did not exist yet. Open each page, select each such button, and set its link or remove it.', 'unhurried' ); ?></p>
-				<ul>
-					<?php foreach ( $dead as $dead_page ) : ?>
-					<li>
-						<?php
-						$dead_count = (int) $dead_page['count'];
-						echo wp_kses(
-							sprintf(
-								/* translators: 1: Page title, linked to the editor, 2: Number of buttons. */
-								_n( '%1$s: %2$s button', '%1$s: %2$s buttons', $dead_count, 'unhurried' ),
-								'<a href="' . esc_url( $dead_page['edit'] ) . '">' . esc_html( $dead_page['title'] ) . '</a>',
-								esc_html( number_format_i18n( $dead_count ) )
-							),
-							array( 'a' => array( 'href' => array() ) )
-						);
-						?>
-					</li>
-					<?php endforeach; ?>
-				</ul>
-			</div>
-			<?php endif; ?>
+			// Buttons waiting for a page, buttons at a plain "#" (saved by 1.2.0
+			// to 1.2.2), and the offer to write resolved addresses in for good
+			// (1.2.3; inc/page-links.php).
+			unhurried_render_link_panels();
+			?>
 			<ol class="ua-steps">
 				<?php foreach ( $steps as $step ) : ?>
 					<?php
@@ -671,6 +648,7 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 					</li>
 				<?php endforeach; ?>
 			</ol>
+			<p class="ua-setup-cache"><?php esc_html_e( 'Buttons, forms and signups are put in place each time a page is shown. If a caching plugin keeps copies of your pages, clear its cache after you publish a page or switch a form or newsletter plugin on or off: Unhurried asks WordPress to refresh the pages concerned, but the footer is on every page.', 'unhurried' ); ?></p>
 		</div>
 		<?php
 	}

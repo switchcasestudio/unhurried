@@ -102,6 +102,17 @@ if ( ! function_exists( 'unhurried_about_styles' ) ) :
 .unhurried-about .ua-dead h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 .unhurried-about .ua-dead p { margin: 0 0 6px; color: #3b3830; max-width: 70ch; }
 .unhurried-about .ua-dead ul { margin: 0 0 0 18px; list-style: disc; }
+.unhurried-about .ua-dead form { margin: 4px 0 0; }
+.unhurried-about .ua-links { border: 1px solid #6B665D; border-radius: 14px; padding: 14px 18px; margin: 0 0 18px; }
+.unhurried-about .ua-links h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+.unhurried-about .ua-links h4 { font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+.unhurried-about .ua-links p, .unhurried-about .ua-links label { color: #3b3830; max-width: 70ch; }
+.unhurried-about .ua-links p { margin: 0 0 6px; }
+.unhurried-about .ua-links ul { margin: 0 0 6px 18px; list-style: disc; }
+.unhurried-about .ua-links-choose label { display: block; margin: 0 0 6px; }
+.unhurried-about .ua-links-choose select { margin-right: 6px; max-width: 100%; }
+.unhurried-about .ua-links-lasting { border-style: dashed; }
+.unhurried-about .ua-setup-cache { margin: 14px 0 0; color: #3b3830; font-size: 13px; max-width: 80ch; }
 CSS;
 		wp_register_style( 'unhurried-about', false, array(), wp_get_theme( get_template() )->get( 'Version' ) );
 		wp_enqueue_style( 'unhurried-about' );
@@ -136,6 +147,7 @@ if ( ! function_exists( 'unhurried_about_screen' ) ) :
 				</p>
 			</div>
 			<hr class="wp-header-end">
+			<?php unhurried_links_notice(); ?>
 
 			<?php unhurried_render_setup_card(); ?>
 
