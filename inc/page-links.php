@@ -920,8 +920,9 @@ if ( ! function_exists( 'unhurried_links_notice' ) ) :
 		$skipped = isset( $_GET['skipped'] ) ? absint( $_GET['skipped'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( 'written' === $done ) {
+			$places = max( 1, $m );
 			/* translators: %s: Number of addresses. */
-			$text = sprintf( _n( '%s address written into its page.', '%s addresses written into their pages.', $n, 'unhurried' ), number_format_i18n( $n ) ) . ' ' . _n( 'The page keeps its earlier version under Revisions.', 'Each page keeps its earlier version under Revisions.', max( 1, $m ), 'unhurried' );
+			$text = sprintf( _n( '%s address written into its page.', '%s addresses written into their pages.', $n, 'unhurried' ), number_format_i18n( $n ) ) . ' ' . _n( 'The page keeps its earlier version under Revisions.', 'Each page keeps its earlier version under Revisions.', $places, 'unhurried' );
 			if ( $skipped ) {
 				/* translators: %s: Number of pages, posts or templates. */
 				$text .= ' ' . sprintf( _n( '%s place was left as it is: revisions are off for it, so the change could not be undone.', '%s places were left as they are: revisions are off for them, so the change could not be undone.', $skipped, 'unhurried' ), number_format_i18n( $skipped ) );
