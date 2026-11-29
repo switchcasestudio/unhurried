@@ -17,6 +17,7 @@ require_once get_template_directory() . '/inc/about-page.php';
 require_once get_template_directory() . '/inc/hero-film.php';
 require_once get_template_directory() . '/inc/legal.php';
 require_once get_template_directory() . '/inc/map.php';
+require_once get_template_directory() . '/inc/page-links.php';
 require_once get_template_directory() . '/inc/recommended.php';
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/woocommerce.php';
@@ -1861,11 +1862,18 @@ if ( ! function_exists( 'unhurried_page_link' ) ) :
 	 *
 	 * @since 1.1.0
 	 * @since 1.2.0 Also finds the page the setup checklist made (see unhurried_find_page()); filterable.
-	 * @param string $slug     Page slug, e.g. 'contact'.
-	 * @param string $fallback Used when the page does not exist.
+	 * @since 1.2.3 Without a fallback, a page that is not published yet gets a
+	 *              marker, "#unhurried-page-{slug}" (unhurried_page_marker()),
+	 *              which becomes the page's address when it is shown, once the
+	 *              page is published (inc/page-links.php). It was "#", for good.
+	 * @param string      $slug     Page slug, e.g. 'contact'.
+	 * @param string|null $fallback Used when the page does not exist; null for the marker.
 	 * @return string
 	 */
-	function unhurried_page_link( $slug, $fallback = '#' ) {
+	function unhurried_page_link( $slug, $fallback = null ) {
+		if ( null === $fallback ) {
+			$fallback = unhurried_page_marker( $slug );
+		}
 		$page = unhurried_find_page( $slug );
 		$url  = $page ? get_permalink( $page ) : $fallback;
 		/**

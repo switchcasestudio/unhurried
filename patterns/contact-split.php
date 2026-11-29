@@ -12,7 +12,8 @@
  * @since 1.0.0
  */
 
-// The first form from Contact Form 7 or WPForms (see unhurried_contact_form()), or an Email us button.
+// The first form from Contact Form 7 or WPForms (see unhurried_contact_form()), or an Email us button
+// in a slot (unhurried-form-slot) that shows that form once there is one (inc/page-links.php, 1.2.3).
 $unhurried_form = unhurried_contact_form();
 ?>
 <!-- wp:group {"metadata":{"name":"<?php echo esc_attr_x( 'Contact', 'Pattern block name', 'unhurried' ); ?>"},"align":"full","style":{"spacing":{"padding":{"top":"var:preset|spacing|80","bottom":"var:preset|spacing|80"},"margin":{"top":"0","bottom":"0"}}},"layout":{"type":"constrained","contentSize":"1360px"}} -->
@@ -64,8 +65,8 @@ $unhurried_form = unhurried_contact_form();
 			<?php if ( '' !== $unhurried_form ) : ?>
 				<?php echo $unhurried_form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Block markup from unhurried_contact_form(), parsed and rendered by WordPress. ?>
 			<?php else : ?>
-			<!-- wp:buttons -->
-			<div class="wp-block-buttons">
+			<!-- wp:buttons {"className":"unhurried-form-slot"} -->
+			<div class="wp-block-buttons unhurried-form-slot">
 				<!-- wp:button -->
 				<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="mailto:hello@example.com"><?php esc_html_e( 'Email us', 'unhurried' ); ?></a></div>
 				<!-- /wp:button -->
