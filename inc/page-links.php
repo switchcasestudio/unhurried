@@ -695,7 +695,9 @@ if ( ! function_exists( 'unhurried_link_scan' ) ) :
 	 * never on other screens or on the front end; kept for ten minutes
 	 * (transient unhurried_link_scan), and forgotten whenever content is
 	 * saved or deleted, a page is chosen for a key, or the theme changes
-	 * version.
+	 * version. Markers whose page is published are counted the way the write
+	 * action counts them (unhurried_links_rewritten()), so its button says
+	 * what it will write.
 	 *
 	 * @since 1.2.3
 	 * @param bool $fresh Read again even when a recent read is kept.
@@ -729,7 +731,8 @@ if ( ! function_exists( 'unhurried_link_scan' ) ) :
 		);
 
 		foreach ( (array) $rows as $row ) {
-			$id = (int) $row->ID;
+			$id       = (int) $row->ID;
+			$resolved = 0;
 			foreach ( unhurried_candidate_links( (string) $row->post_content ) as $link ) {
 				list( $href, $button ) = $link;
 				if ( '#' === $href && $button ) {
@@ -743,7 +746,14 @@ if ( ! function_exists( 'unhurried_link_scan' ) ) :
 				if ( '' === unhurried_marker_target( $slug ) ) {
 					$out['waiting'][ $slug ][ $id ] = ( isset( $out['waiting'][ $slug ][ $id ] ) ? $out['waiting'][ $slug ][ $id ] : 0 ) + 1;
 				} else {
-					$out['resolved'][ $id ] = ( isset( $out['resolved'][ $id ] ) ? $out['resolved'][ $id ] : 0 ) + 1;
+					++$resolved;
+				}
+			}
+			if ( $resolved ) {
+				// Counted the way the write action counts them, so its button says what it will write.
+				$rewritten = unhurried_links_rewritten( (string) $row->post_content );
+				if ( $rewritten[1] ) {
+					$out['resolved'][ $id ] = $rewritten[1];
 				}
 			}
 		}
@@ -1249,7 +1259,9 @@ if ( ! function_exists( 'unhurried_content_as_saved' ) ) :
 		global $wpdb;
 
 		// The way wp_update_post does it: the stored fields, slashed, and the content, slashed by its caller.
-		$postarr                 = wp_slash( $post->to_array() );
+		// Its fields only: the ancestors, template, categories and tags it reads as well take a query each,
+		// and no content filter reads them.
+		$postarr                 = wp_slash( get_object_vars( $post ) );
 		$postarr['post_content'] = wp_slash( (string) $content );
 		// Then the way wp_insert_post does it.
 		$unsanitized = $postarr;
@@ -1325,8 +1337,8 @@ if ( ! function_exists( 'unhurried_links_writable' ) ) :
 	/**
 	 * How many addresses writing them in would write: those in the pages,
 	 * posts, templates and patterns that pass unhurried_link_write_check(),
-	 * counted as the write action counts them. The others are left as they
-	 * are.
+	 * as the scan counted them (the way the write action counts them). The
+	 * others are left as they are.
 	 *
 	 * @since 1.2.3
 	 * @param array $scan unhurried_link_scan().
@@ -1334,11 +1346,24 @@ if ( ! function_exists( 'unhurried_links_writable' ) ) :
 	 */
 	function unhurried_links_writable( $scan ) {
 		$count = 0;
-		foreach ( array_keys( $scan['resolved'] ) as $id ) {
-			$post = get_post( $id );
-			if ( '' === unhurried_link_write_check( $post ) ) {
-				$rewritten = unhurried_links_rewritten( $post->post_content );
-				$count    += $rewritten[1];
+		$ids   = array_map( 'intval', array_keys( $scan['resolved'] ) );
+		if ( $ids ) {
+			// One read for all of them, so each check below finds its post in the cache.
+			get_posts(
+				array(
+					'post__in'               => $ids,
+					'post_type'              => array( 'page', 'post', 'wp_template', 'wp_template_part', 'wp_block' ),
+					'post_status'            => array( 'publish', 'future', 'private', 'pending', 'draft' ),
+					'numberposts'            => count( $ids ),
+					'orderby'                => 'post__in',
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			);
+		}
+		foreach ( $ids as $id ) {
+			if ( '' === unhurried_link_write_check( get_post( $id ) ) ) {
+				$count += (int) $scan['resolved'][ $id ];
 			}
 		}
 		return $count;
