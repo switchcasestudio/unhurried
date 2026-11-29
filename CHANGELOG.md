@@ -2,7 +2,7 @@
 
 All notable changes to the free Unhurried theme.
 
-## 1.2.2 (unreleased)
+## 1.2.2 (2026-11-29)
 
 - **The setup guide, everywhere a site owner looks.** Appearance > About Unhurried opens with Read the setup guide (a primary button and a line on what it covers); each checklist step links to its section of the guide in words that say what is there (`guide` in `unhurried_setup_steps()`: section and label); Good to know links the guide's patterns and looks; the setup notice, the readme (Description, Installation, a FAQ entry, the forms answer), style.css's Description (without an address) and README.md point to it. Plain links in the same tab, like the theme's other outside links; nothing is fetched.
 - **The guide and the Pro page are on unhurried.skin.** `UNHURRIED_GUIDE_URL` is https://unhurried.skin/wordpress/guide/ (was https://switchcasestudio.com/unhurried/guide/) and `UNHURRIED_PRO_URL` is https://unhurried.skin/pro/ (was https://switchcasestudio.com/unhurried-pro/); the old addresses answer with a permanent redirect. `unhurried_guide_url( $section )` (new) adds a section's anchor: install, homepage, patterns, styles, plugins, pro or help. Unhurried Pro 1.4.1 keeps its own guide address (`UNHURRIED_PRO_GUIDE_URL`), so it is unchanged on 1.2.2.
