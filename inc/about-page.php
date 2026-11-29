@@ -92,8 +92,8 @@ if ( ! function_exists( 'unhurried_about_styles' ) ) :
 .unhurried-about .ua-step.is-optional .ua-step-mark { border-style: dashed; }
 .unhurried-about .ua-step h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 .unhurried-about .ua-step.is-done h3 { color: #5A564E; }
-.unhurried-about .ua-step-state { font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #8A857B; margin-left: 6px; }
-.unhurried-about .ua-step.is-todo .ua-step-state { color: #D44B19; }
+.unhurried-about .ua-step-state { font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #6B665D; margin-left: 6px; }
+.unhurried-about .ua-step.is-todo .ua-step-state { color: #B23E12; }
 .unhurried-about .ua-step p { margin: 0; color: #3b3830; max-width: 70ch; }
 .unhurried-about .ua-step .ua-step-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .unhurried-about .ua-step .ua-is-done { color: #5A564E; border-color: #D8D5CE; }
