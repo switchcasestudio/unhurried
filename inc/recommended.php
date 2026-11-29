@@ -59,6 +59,48 @@ if ( ! function_exists( 'unhurried_guide_url' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'unhurried_form_plugin' ) ) :
+	/**
+	 * The form plugin this site is offered, on the plugins card of About
+	 * Unhurried and at the checklist's Take messages step alike.
+	 *
+	 * A form plugin already active is the one shown. Otherwise Contact Form 7
+	 * where this site can install it, and WPForms Lite, which does the same
+	 * job, everywhere else. Read from WordPress.org's plugin API
+	 * (api.wordpress.org/plugins/info/1.2/, the fields requires and
+	 * requires_php) on 2026-11-28: Contact Form 7 6.2.6 needs WordPress 7.1
+	 * and PHP 8.3, WPForms Lite 2.0.5.2 needs WordPress 5.5 and PHP 7.2. Read
+	 * them again when either plugin raises its needs.
+	 *
+	 * @since 1.2.2
+	 * @return array{slug:string, name:string} The plugin's WordPress.org slug (its folder) and name.
+	 */
+	function unhurried_form_plugin() {
+		if ( 'active' === unhurried_plugin_state( 'contact-form-7' ) ) {
+			return array(
+				'slug' => 'contact-form-7',
+				'name' => 'Contact Form 7',
+			);
+		}
+		if ( 'active' === unhurried_plugin_state( 'wpforms' ) ) {
+			return array(
+				'slug' => 'wpforms',
+				'name' => 'WPForms',
+			);
+		}
+		if ( 'active' !== unhurried_plugin_state( 'wpforms-lite' ) && is_wp_version_compatible( '7.1' ) && is_php_version_compatible( '8.3' ) ) {
+			return array(
+				'slug' => 'contact-form-7',
+				'name' => 'Contact Form 7',
+			);
+		}
+		return array(
+			'slug' => 'wpforms-lite',
+			'name' => 'WPForms Lite',
+		);
+	}
+endif;
+
 if ( ! function_exists( 'unhurried_recommended_plugins' ) ) :
 	/**
 	 * Plugins the About screen recommends. All hosted on WordPress.org.
@@ -67,16 +109,20 @@ if ( ! function_exists( 'unhurried_recommended_plugins' ) ) :
 	 * @return array[] Each: slug, name, line.
 	 */
 	function unhurried_recommended_plugins() {
+		$form    = unhurried_form_plugin();
 		$plugins = array(
 			array(
 				'slug' => 'woocommerce',
 				'name' => 'WooCommerce',
 				'line' => __( 'Sell products. Unhurried Pro styles its shop, product, cart and checkout pages.', 'unhurried' ),
 			),
+			// The form plugin this site can install (1.2.2; it was always Contact Form 7).
 			array(
-				'slug' => 'contact-form-7',
-				'name' => 'Contact Form 7',
-				'line' => __( 'A plain form for the note card on the Contact page.', 'unhurried' ),
+				'slug' => $form['slug'],
+				'name' => $form['name'],
+				'line' => 'contact-form-7' === $form['slug']
+					? __( 'A plain form for the note card on the Contact page.', 'unhurried' )
+					: __( 'A form for the note card on the Contact page. It starts with none: make one before you make that page.', 'unhurried' ),
 			),
 			array(
 				'slug' => 'newsletter',

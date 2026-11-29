@@ -175,16 +175,18 @@ endif;
 
 if ( ! function_exists( 'unhurried_page_exists' ) ) :
 	/**
-	 * Whether the site has this page, published or still a draft: the page
-	 * with this slug or, failing that, the one the checklist made for it
-	 * (see unhurried_find_page()).
+	 * Whether the site has this page, published, scheduled, private, pending
+	 * review or still a draft: the page with this slug or, failing that, the
+	 * one the checklist made for it (see unhurried_find_page()). Pending
+	 * review counts since 1.2.2, as in Unhurried Pro's own lookup; a page
+	 * neither at this address nor made by the checklist cannot be found.
 	 *
 	 * @since 1.2.0
 	 * @param string $slug Page slug, e.g. 'contact'.
 	 * @return WP_Post|null
 	 */
 	function unhurried_page_exists( $slug ) {
-		return unhurried_find_page( $slug, array( 'publish', 'draft', 'future', 'private' ) );
+		return unhurried_find_page( $slug, array( 'publish', 'draft', 'future', 'private', 'pending' ) );
 	}
 endif;
 
@@ -285,15 +287,13 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 		}
 
 		$newsletter = $plugin_cb( 'newsletter', 'Newsletter' );
-		// The form plugin offered is one this site can install. Read from
-		// WordPress.org's plugin API (api.wordpress.org/plugins/info/1.2/, the
-		// fields requires and requires_php) on 2026-11-28: Contact Form 7 6.2.6
-		// needs WordPress 7.1 and PHP 8.3, WPForms Lite 2.0.5.2 needs WordPress
-		// 5.5 and PHP 7.2. Where Contact Form 7 cannot install, WPForms Lite does
-		// the same job. Read them again when either plugin raises its needs.
-		$cf7_fits = is_wp_version_compatible( '7.1' ) && is_php_version_compatible( '8.3' );
-		$forms    = $cf7_fits ? $plugin_cb( 'contact-form-7', 'Contact Form 7' ) : $plugin_cb( 'wpforms-lite', 'WPForms Lite' );
-		$has_form = 'active' === unhurried_plugin_state( 'contact-form-7' ) || 'active' === unhurried_plugin_state( 'wpforms-lite' ) || 'active' === unhurried_plugin_state( 'wpforms' );
+		// The form plugin this site can install, as on the plugins card
+		// (unhurried_form_plugin()). The step is done once a form exists, found
+		// as the Contact page's card finds it (unhurried_contact_form()): an
+		// active plugin with no form left the card on its Email us button.
+		$form_plugin = unhurried_form_plugin();
+		$forms       = $plugin_cb( $form_plugin['slug'], $form_plugin['name'] );
+		$has_form    = '' !== unhurried_contact_form();
 
 		$steps = array(
 			array(
