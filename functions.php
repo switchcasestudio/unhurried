@@ -1088,24 +1088,17 @@ if ( ! function_exists( 'unhurried_newsletter_form' ) ) :
 	}
 endif;
 
-if ( ! function_exists( 'unhurried_contact_form' ) ) :
+if ( ! function_exists( 'unhurried_contact_form_found' ) ) :
 	/**
-	 * Block markup for a contact form, taken from a form plugin.
+	 * The form the Contact card shows: the oldest published form of Contact
+	 * Form 7, or failing that of WPForms (Lite or not), among active plugins.
 	 *
-	 * Supported: Contact Form 7, which makes a first form when it is
-	 * activated, and WPForms, which makes none (WPForms Lite 2.0.5.2): the
-	 * site owner makes the first one. The oldest published form is used.
-	 * Patterns read this when they are inserted, so a page made before a form
-	 * existed keeps the Email us button. Any other plugin can supply block
-	 * markup through the unhurried_contact_form_block filter. Returns '' when
-	 * there is no form.
+	 * Detected by plugin, not shortcode, so the editor gets the same answer.
 	 *
-	 * @since 1.2.0
-	 * @return string
+	 * @since 1.2.3 (from unhurried_contact_form(), which uses it)
+	 * @return array{plugin:string, id:int}|null The plugin's shortcode tag (contact-form-7 or wpforms) and the form's ID.
 	 */
-	function unhurried_contact_form() {
-		$markup = '';
-		// Detected by plugin, not shortcode, so the editor gets the same markup.
+	function unhurried_contact_form_found() {
 		$plugins = array(
 			'contact-form-7' => array( 'wpcf7_contact_form', defined( 'WPCF7_VERSION' ) ),
 			'wpforms'        => array( 'wpforms', defined( 'WPFORMS_VERSION' ) || function_exists( 'wpforms' ) ),
@@ -1126,10 +1119,36 @@ if ( ! function_exists( 'unhurried_contact_form' ) ) :
 				)
 			);
 			if ( $form ) {
-				$markup = "<!-- wp:shortcode -->\n[" . $shortcode . ' id="' . (int) $form[0] . "\"]\n<!-- /wp:shortcode -->";
-				break;
+				return array(
+					'plugin' => $shortcode,
+					'id'     => (int) $form[0],
+				);
 			}
 		}
+		return null;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_contact_form' ) ) :
+	/**
+	 * Block markup for a contact form, taken from a form plugin.
+	 *
+	 * Supported: Contact Form 7, which makes a first form the first time it is
+	 * activated, and WPForms, which makes none (WPForms Lite 2.0.5.2): the
+	 * site owner makes the first one. The oldest published form is used
+	 * (unhurried_contact_form_found()). Patterns read this when they are
+	 * inserted; since 1.2.3 a page made before a form existed holds its Email
+	 * us button in a slot that shows the form once there is one
+	 * (inc/page-links.php). Any other plugin can supply block markup through
+	 * the unhurried_contact_form_block filter. Returns '' when there is no
+	 * form.
+	 *
+	 * @since 1.2.0
+	 * @return string
+	 */
+	function unhurried_contact_form() {
+		$found  = unhurried_contact_form_found();
+		$markup = $found ? "<!-- wp:shortcode -->\n[" . $found['plugin'] . ' id="' . (int) $found['id'] . "\"]\n<!-- /wp:shortcode -->" : '';
 		/**
 		 * Filters the contact form the Contact pattern prints, as block markup.
 		 *

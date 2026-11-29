@@ -59,12 +59,39 @@ if ( ! function_exists( 'unhurried_guide_url' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'unhurried_plugin_fits' ) ) :
+	/**
+	 * Whether an installed plugin's own requirements (its Requires at least and
+	 * Requires PHP) are met by this site.
+	 *
+	 * @since 1.2.3
+	 * @param string $slug Plugin directory name.
+	 * @return bool False when the plugin is not installed.
+	 */
+	function unhurried_plugin_fits( $slug ) {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		foreach ( get_plugins() as $file => $data ) {
+			if ( 0 === strpos( $file, $slug . '/' ) ) {
+				$wp  = isset( $data['RequiresWP'] ) ? (string) $data['RequiresWP'] : '';
+				$php = isset( $data['RequiresPHP'] ) ? (string) $data['RequiresPHP'] : '';
+				return ( '' === $wp || is_wp_version_compatible( $wp ) ) && ( '' === $php || is_php_version_compatible( $php ) );
+			}
+		}
+		return false;
+	}
+endif;
+
 if ( ! function_exists( 'unhurried_form_plugin' ) ) :
 	/**
 	 * The form plugin this site is offered, on the plugins card of About
 	 * Unhurried and at the checklist's Take messages step alike.
 	 *
-	 * A form plugin already active is the one shown. Otherwise Contact Form 7
+	 * A form plugin already active is the one shown. Of two active, the one
+	 * whose form the Contact card shows (1.2.3); with none active, one that
+	 * is installed and whose own requirements this site meets, to activate
+	 * (1.2.3). With none installed either, Contact Form 7
 	 * where this site can install it, and WPForms Lite, which does the same
 	 * job, everywhere else. Read from WordPress.org's plugin API
 	 * (api.wordpress.org/plugins/info/1.2/, the fields requires and
@@ -73,31 +100,55 @@ if ( ! function_exists( 'unhurried_form_plugin' ) ) :
 	 * them again when either plugin raises its needs.
 	 *
 	 * @since 1.2.2
+	 * @since 1.2.3 The plugin whose form is used comes first, and an installed plugin before one to install.
 	 * @return array{slug:string, name:string} The plugin's WordPress.org slug (its folder) and name.
 	 */
 	function unhurried_form_plugin() {
-		if ( 'active' === unhurried_plugin_state( 'contact-form-7' ) ) {
-			return array(
-				'slug' => 'contact-form-7',
-				'name' => 'Contact Form 7',
-			);
-		}
-		if ( 'active' === unhurried_plugin_state( 'wpforms' ) ) {
-			return array(
-				'slug' => 'wpforms',
-				'name' => 'WPForms',
-			);
-		}
-		if ( 'active' !== unhurried_plugin_state( 'wpforms-lite' ) && is_wp_version_compatible( '7.1' ) && is_php_version_compatible( '8.3' ) ) {
-			return array(
-				'slug' => 'contact-form-7',
-				'name' => 'Contact Form 7',
-			);
-		}
-		return array(
+		$paid    = array(
+			'slug' => 'wpforms',
+			'name' => 'WPForms',
+		);
+		$cf7     = array(
+			'slug' => 'contact-form-7',
+			'name' => 'Contact Form 7',
+		);
+		$lite    = array(
 			'slug' => 'wpforms-lite',
 			'name' => 'WPForms Lite',
 		);
+		$wpforms = ( 'active' === unhurried_plugin_state( 'wpforms' ) ) ? $paid : $lite;
+		$found   = function_exists( 'unhurried_contact_form_found' ) ? unhurried_contact_form_found() : null;
+		if ( $found ) {
+			return 'contact-form-7' === $found['plugin'] ? $cf7 : $wpforms;
+		}
+		foreach ( array( $cf7, $paid, $lite ) as $plugin ) {
+			if ( 'active' === unhurried_plugin_state( $plugin['slug'] ) ) {
+				return $plugin;
+			}
+		}
+		foreach ( array( $cf7, $lite, $paid ) as $plugin ) {
+			if ( 'installed' === unhurried_plugin_state( $plugin['slug'] ) && unhurried_plugin_fits( $plugin['slug'] ) ) {
+				return $plugin;
+			}
+		}
+		return ( is_wp_version_compatible( '7.1' ) && is_php_version_compatible( '8.3' ) ) ? $cf7 : $lite;
+	}
+endif;
+
+if ( ! function_exists( 'unhurried_new_form_url' ) ) :
+	/**
+	 * The form plugin's own screen for a new form: Contact > Add New in
+	 * Contact Form 7, WPForms > Add New Form in WPForms.
+	 *
+	 * @since 1.2.3
+	 * @param string $slug contact-form-7, wpforms-lite or wpforms.
+	 * @return string Empty for any other plugin.
+	 */
+	function unhurried_new_form_url( $slug ) {
+		if ( 'contact-form-7' === $slug ) {
+			return admin_url( 'admin.php?page=wpcf7-new' );
+		}
+		return in_array( $slug, array( 'wpforms-lite', 'wpforms' ), true ) ? admin_url( 'admin.php?page=wpforms-builder' ) : '';
 	}
 endif;
 
@@ -116,13 +167,13 @@ if ( ! function_exists( 'unhurried_recommended_plugins' ) ) :
 				'name' => 'WooCommerce',
 				'line' => __( 'Sell products. Unhurried Pro styles its shop, product, cart and checkout pages.', 'unhurried' ),
 			),
-			// The form plugin this site can install (1.2.2; it was always Contact Form 7).
+			// The form plugin this site is offered (1.2.2; it was always Contact Form 7).
 			array(
 				'slug' => $form['slug'],
 				'name' => $form['name'],
 				'line' => 'contact-form-7' === $form['slug']
 					? __( 'A plain form for the note card on the Contact page.', 'unhurried' )
-					: __( 'A form for the note card on the Contact page. It starts with none: make one before you make that page.', 'unhurried' ),
+					: __( 'A form for the note card on the Contact page. It starts with none: make one, and the card shows it.', 'unhurried' ),
 			),
 			array(
 				'slug' => 'newsletter',
@@ -137,13 +188,40 @@ if ( ! function_exists( 'unhurried_recommended_plugins' ) ) :
 				'line' => __( 'Collect and show customer reviews, with or without a shop.', 'unhurried' ),
 			);
 		}
+		// The filter gets the form plugin's entry as Contact Form 7, as it did
+		// until 1.2.1, so a filter that removes Contact Form 7 hides the form
+		// plugin again (1.2.3: 1.2.2 could pass WPForms Lite in its place, which
+		// such a filter missed). The entry names the site's form plugin after.
+		$form_entry = $plugins[1];
+		$plugins[1] = array_merge(
+			$form_entry,
+			array(
+				'slug' => 'contact-form-7',
+				'name' => 'Contact Form 7',
+			)
+		);
 		/**
 		 * Filters the plugins the About screen recommends.
 		 *
 		 * @since 1.1.0
+		 * @since 1.2.3 The form plugin's entry arrives as Contact Form 7 whichever form plugin the site is offered, and is swapped for that plugin after this filter.
 		 * @param array[] $plugins Each with 'slug' (WordPress.org slug), 'name' and 'line' (one sentence).
 		 */
-		return apply_filters( 'unhurried_recommended_plugins', $plugins );
+		$plugins = apply_filters( 'unhurried_recommended_plugins', $plugins );
+		if ( 'contact-form-7' === $form_entry['slug'] || ! is_array( $plugins ) ) {
+			return $plugins;
+		}
+		$listed = wp_list_pluck( array_filter( $plugins, 'is_array' ), 'slug' );
+		foreach ( $plugins as $i => $plugin ) {
+			if ( is_array( $plugin ) && isset( $plugin['slug'] ) && 'contact-form-7' === $plugin['slug'] ) {
+				if ( in_array( $form_entry['slug'], $listed, true ) ) {
+					unset( $plugins[ $i ] ); // The filter lists the form plugin already.
+				} else {
+					$plugins[ $i ] = $form_entry;
+				}
+			}
+		}
+		return array_values( $plugins );
 	}
 endif;
 
