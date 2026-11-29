@@ -53,6 +53,8 @@ if ( ! function_exists( 'unhurried_about_styles' ) ) :
 .unhurried-about .ua-hero h1 { font-size: 44px; line-height: 1; letter-spacing: -0.03em; font-weight: 500; margin: 0 0 12px; padding: 0; }
 .unhurried-about .ua-hero h1 em { font-family: Georgia, serif; font-weight: 400; }
 .unhurried-about .ua-hero p { font-size: 15px; max-width: 60ch; margin: 0; color: #3b3830; }
+.unhurried-about .ua-hero .ua-hero-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; max-width: none; margin-top: 22px; }
+.unhurried-about .ua-hero .ua-hero-guide span { max-width: 56ch; font-size: 14px; }
 .unhurried-about .ua-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 .unhurried-about .ua-card { background: #F6F4EF; border: 1px solid #D8D5CE; border-radius: 20px; padding: 24px 26px; }
 .unhurried-about .ua-card h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; margin: 0 0 14px; color: #5A564E; }
@@ -95,6 +97,7 @@ if ( ! function_exists( 'unhurried_about_styles' ) ) :
 .unhurried-about .ua-step p { margin: 0; color: #3b3830; max-width: 70ch; }
 .unhurried-about .ua-step .ua-step-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .unhurried-about .ua-step .ua-is-done { color: #5A564E; border-color: #D8D5CE; }
+.unhurried-about .ua-step .ua-step-guide { margin-top: 6px; font-size: 13px; }
 CSS;
 		wp_register_style( 'unhurried-about', false, array(), wp_get_theme( get_template() )->get( 'Version' ) );
 		wp_enqueue_style( 'unhurried-about' );
@@ -123,6 +126,10 @@ if ( ! function_exists( 'unhurried_about_screen' ) ) :
 					printf( esc_html__( 'Version %s. A calm, editorial block theme. Everything is edited in the Site Editor, and every section is a pattern you can add, move or remove.', 'unhurried' ), esc_html( $version ) );
 					?>
 				</p>
+				<p class="ua-hero-guide">
+					<a class="button button-primary button-hero" href="<?php echo esc_url( unhurried_guide_url() ); ?>"><?php esc_html_e( 'Read the setup guide', 'unhurried' ); ?></a>
+					<span><?php esc_html_e( 'Every step from installing to a finished site: the checklist, the patterns, the 20 looks and the plugins that fit.', 'unhurried' ); ?></span>
+				</p>
 			</div>
 			<hr class="wp-header-end">
 
@@ -132,11 +139,11 @@ if ( ! function_exists( 'unhurried_about_screen' ) ) :
 				<div class="ua-card">
 					<h2><?php esc_html_e( 'Good to know', 'unhurried' ); ?></h2>
 					<ul>
-						<li><?php esc_html_e( 'Every section is a pattern: click + in the editor, open Patterns and browse the Unhurried categories.', 'unhurried' ); ?></li>
+						<li><?php esc_html_e( 'Every section is a pattern: click + in the editor, open Patterns and browse the Unhurried categories.', 'unhurried' ); ?> <a href="<?php echo esc_url( unhurried_guide_url( 'patterns' ) ); ?>"><?php esc_html_e( 'The setup guide lists every one.', 'unhurried' ); ?></a></li>
 						<li><?php esc_html_e( 'Italic words in headings turn into the Fraunces accent face.', 'unhurried' ); ?></li>
 						<li><?php esc_html_e( 'Every section moves gently as it scrolls into view, and stays still for visitors who ask for reduced motion. Add the class unhurried-still to a block to keep it and everything in it still: nothing in it enters, drifts or moves by itself. What answers the pointer or the keyboard still moves, and a film plays until it is paused.', 'unhurried' ); ?></li>
 						<li><?php esc_html_e( 'Add the class unhurried-mono to show a block\'s images in grayscale.', 'unhurried' ); ?></li>
-						<li><?php esc_html_e( 'Twenty looks live under Styles in the Site Editor: eight color themes, ten tinted papers and Folio. Switching never moves your content.', 'unhurried' ); ?></li>
+						<li><?php esc_html_e( 'Twenty looks live under Styles in the Site Editor: eight color themes, ten tinted papers and Folio. Switching never moves your content.', 'unhurried' ); ?> <a href="<?php echo esc_url( unhurried_guide_url( 'styles' ) ); ?>"><?php esc_html_e( 'The setup guide shows how to switch.', 'unhurried' ); ?></a></li>
 					</ul>
 				</div>
 			</div>
