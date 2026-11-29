@@ -102,9 +102,11 @@ if ( ! function_exists( 'unhurried_prefill_page' ) ) :
 			update_post_meta( $post->ID, '_unhurried_page', $slug );
 		}
 		// A service group starts nested under Services; a service is placed
-		// under its group by the user (Page settings, Parent).
+		// under its group by the user (Page settings, Parent). Only under a
+		// published Services (1.2.3): under a draft or pending one, the group's
+		// address gave visitors a 404.
 		$services = 'service-group' === $slug ? unhurried_page_exists( 'services' ) : null;
-		if ( $services ) {
+		if ( $services && 'publish' === $services->post_status ) {
 			wp_update_post(
 				array(
 					'ID'          => $post->ID,
@@ -264,25 +266,54 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 
 		$has_menu = unhurried_has_menu();
 
-		// Once its page exists, Reading settings is the step's next button (the
-		// Create button is then left out: unhurried_render_setup_card()).
-		$home_page    = (bool) unhurried_page_exists( 'home' );
-		$journal_page = (bool) unhurried_page_exists( 'journal' );
+		// Once its page is published, Reading settings is the step's next
+		// button. While it exists unpublished, the card offers to open it
+		// (unhurried_render_setup_card(); Reading settings cannot pick a draft).
+		$home_page    = unhurried_page_exists( 'home' );
+		$journal_page = unhurried_page_exists( 'journal' );
+		$home_page    = $home_page && 'publish' === $home_page->post_status;
+		$journal_page = $journal_page && 'publish' === $journal_page->post_status;
+
+		$pages = unhurried_starter_pages();
+
+		// A service group nests under Services, so it is offered once Services
+		// is published; while Services waits, the step opens it instead.
+		$services_page = unhurried_page_exists( 'services' );
+		$group_action  = ( $services_page && 'publish' !== $services_page->post_status )
+			? array(
+				/* translators: %s: Page title. */
+				'label'   => sprintf( __( 'Open %s to publish it', 'unhurried' ), $pages['services']['title'] ),
+				'url'     => (string) get_edit_post_link( $services_page->ID, 'raw' ),
+				'primary' => false,
+			)
+			: array(
+				'label'   => __( 'Add a service group', 'unhurried' ),
+				'url'     => unhurried_new_page_url( 'service-group' ),
+				'primary' => false,
+			);
 
 		$pages_done = unhurried_page_exists( 'about' ) && unhurried_page_exists( 'services' ) && unhurried_page_exists( 'contact' );
 		$page_links = array();
-		$pages      = unhurried_starter_pages();
 		foreach ( array( 'about', 'services', 'contact', 'work', 'pricing', 'visit', 'topics' ) as $slug ) {
-			$existing     = unhurried_page_exists( $slug );
+			$existing  = unhurried_page_exists( $slug );
+			$published = $existing && 'publish' === $existing->post_status;
+			if ( $existing && ! $published ) {
+				// Made and not published yet (1.2.3): buttons to it on other pages
+				// stay hidden until it is, so the check gives way to that.
+				/* translators: %s: Page title. */
+				$label = sprintf( __( 'Open %s to publish it', 'unhurried' ), $pages[ $slug ]['title'] );
+			} elseif ( $existing ) {
+				/* translators: %s: Page title. */
+				$label = sprintf( __( '%s ✓', 'unhurried' ), $pages[ $slug ]['title'] );
+			} else {
+				/* translators: %s: Page title. */
+				$label = sprintf( __( 'Create %s', 'unhurried' ), $pages[ $slug ]['title'] );
+			}
 			$page_links[] = array(
-				'label'   => $existing
-					/* translators: %s: Page title. */
-					? sprintf( __( '%s ✓', 'unhurried' ), $pages[ $slug ]['title'] )
-					/* translators: %s: Page title. */
-					: sprintf( __( 'Create %s', 'unhurried' ), $pages[ $slug ]['title'] ),
+				'label'   => $label,
 				'url'     => $existing ? (string) get_edit_post_link( $existing->ID, 'raw' ) : unhurried_new_page_url( $slug ),
 				'primary' => false,
-				'done'    => (bool) $existing,
+				'done'    => $published,
 			);
 		}
 
@@ -392,11 +423,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				'text'    => __( 'Give each kind of service a page under Services, and each service a page under its kind (Page settings, Parent), for addresses like /services/design/identity/. Services and each group list the pages under them as cards, with breadcrumbs back up; the excerpt and featured image fill each card.', 'unhurried' ),
 				'done'    => null,
 				'actions' => array(
-					array(
-						'label'   => __( 'Add a service group', 'unhurried' ),
-						'url'     => unhurried_new_page_url( 'service-group' ),
-						'primary' => false,
-					),
+					$group_action,
 					array(
 						'label'   => __( 'Add a service', 'unhurried' ),
 						'url'     => unhurried_new_page_url( 'service' ),
@@ -564,9 +591,28 @@ if ( ! function_exists( 'unhurried_render_setup_card' ) ) :
 									// no longer be made from here). The filtering is done here,
 									// not in the steps, so a child theme that swaps a step's
 									// Create button for its own (Unhurried Pro) still finds it.
+									// A page that exists and is not published yet is opened
+									// instead, to be published (1.2.3: a draft Home or Journal
+									// left its step with Reading settings, which cannot pick a
+									// draft).
 									$creates = preg_match( '/[?&]unhurried_page=([a-z0-9_-]+)/', (string) $action['url'], $creates_match ) ? $creates_match[1] : '';
-									if ( '' !== $creates && ( ( $step['done'] && 'pages' !== $step['id'] ) || ( ! in_array( $creates, array( 'service-group', 'service' ), true ) && unhurried_page_exists( $creates ) ) ) ) {
-										continue;
+									if ( '' !== $creates ) {
+										if ( $step['done'] && 'pages' !== $step['id'] ) {
+											continue;
+										}
+										$waiting = in_array( $creates, array( 'service-group', 'service' ), true ) ? null : unhurried_page_exists( $creates );
+										if ( $waiting && 'publish' === $waiting->post_status ) {
+											continue;
+										}
+										if ( $waiting ) {
+											$starters = unhurried_starter_pages();
+											$action   = array(
+												/* translators: %s: Page title. */
+												'label'   => sprintf( __( 'Open %s to publish it', 'unhurried' ), isset( $starters[ $creates ] ) ? $starters[ $creates ]['title'] : get_the_title( $waiting ) ),
+												'url'     => (string) get_edit_post_link( $waiting->ID, 'raw' ),
+												'primary' => true,
+											);
+										}
 									}
 									?>
 									<a class="button<?php echo ! empty( $action['primary'] ) && ! $step['done'] ? ' button-primary' : ''; ?><?php echo ! empty( $action['done'] ) ? ' ua-is-done' : ''; ?>" href="<?php echo esc_url( $action['url'] ); ?>"><?php echo esc_html( $action['label'] ); ?></a>
