@@ -5,7 +5,7 @@
  * Categories: contact, featured
  * Keywords: contact, address, hours, email, visit
  * Viewport width: 1400
- * Description: Address, hours and email on Stone beside a Bone card inviting a note. With Contact Form 7 or WPForms active, the card holds your first form, styled to match; otherwise it offers an Email us button.
+ * Description: Address, hours and email on Stone beside a Bone card inviting a note. When Contact Form 7 or WPForms has a form, the card holds the first one, styled to match; otherwise it offers an Email us button.
  *
  * @package Unhurried
  * @author  Switch Case Studio

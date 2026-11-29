@@ -392,14 +392,14 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 			array(
 				'id'      => 'newsletter',
 				'title'   => __( 'Collect newsletter signups', 'unhurried' ),
-				'text'    => __( 'The free Newsletter plugin keeps subscribers in your own WordPress. Once it is active, its form appears in the footer and the Newsletter band by itself.', 'unhurried' ),
+				'text'    => __( 'The free Newsletter plugin keeps subscribers in your own WordPress. Once it is active, its form fills the footer\'s newsletter row and each Newsletter band you add from then on. A footer saved in the Site Editor before, or a band added before, keeps its RSS button.', 'unhurried' ),
 				'done'    => 'active' === $newsletter['state'] || 'active' === unhurried_plugin_state( 'jetpack' ),
 				'actions' => $newsletter['actions'],
 			),
 			array(
 				'id'      => 'forms',
 				'title'   => __( 'Take messages', 'unhurried' ),
-				'text'    => __( 'With Contact Form 7 (or WPForms) active, your first form appears in the card on the Contact page by itself, styled to match.', 'unhurried' ),
+				'text'    => __( 'The Contact page\'s card holds your first form, styled to match, if the form exists when the page is made. Contact Form 7 makes one when it is activated; WPForms Lite starts with none, so make one first (WPForms > Add New Form). A Contact page made earlier keeps its Email us button.', 'unhurried' ),
 				'done'    => $has_form,
 				'actions' => $has_form ? array() : $forms['actions'],
 			),

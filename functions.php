@@ -1091,10 +1091,13 @@ if ( ! function_exists( 'unhurried_contact_form' ) ) :
 	/**
 	 * Block markup for a contact form, taken from a form plugin.
 	 *
-	 * Supported without setup: Contact Form 7 and WPForms (each adds a first
-	 * form when it is activated; the oldest form is used). Any other plugin
-	 * can supply block markup through the unhurried_contact_form_block filter.
-	 * Returns '' when there is no form.
+	 * Supported: Contact Form 7, which makes a first form when it is
+	 * activated, and WPForms, which makes none (WPForms Lite 2.0.5.2): the
+	 * site owner makes the first one. The oldest published form is used.
+	 * Patterns read this when they are inserted, so a page made before a form
+	 * existed keeps the Email us button. Any other plugin can supply block
+	 * markup through the unhurried_contact_form_block filter. Returns '' when
+	 * there is no form.
 	 *
 	 * @since 1.2.0
 	 * @return string

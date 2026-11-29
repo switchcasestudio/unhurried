@@ -46,11 +46,11 @@ You can also do it by hand: create a page, choose the Ground artboard template, 
 
 = Does the theme include a contact or booking form? =
 
-Forms are plugin territory, so the theme works with the free ones you already know. With Contact Form 7 or WPForms Lite active, your first form appears in the card on the Contact page by itself, and the fields and button take on the theme's look. Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter.
+Forms are plugin territory, so the theme works with the free ones you already know. Activate Contact Form 7 or WPForms Lite before you make the Contact page: its card then holds your first form, and the fields and button take on the theme's look. Contact Form 7 makes that first form when it is activated; WPForms Lite starts with none, so make one first (WPForms > Add New Form). A Contact page made earlier keeps its Email us button; to show the form there, add the plugin's form block to the card. Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter.
 
 = How do I add a newsletter signup? =
 
-Install the free Newsletter plugin (wordpress.org/plugins/newsletter), which keeps subscribers in your own WordPress. Its email form then appears in the footer and in the Newsletter band pattern with no setup; run the plugin's short setup wizard to get its thank-you page and confirmation emails. Jetpack's Subscribe block works the same way. Without either, those spots offer your site's RSS feed. Developers can supply any other form through the `unhurried_newsletter_block` filter.
+Install the free Newsletter plugin (wordpress.org/plugins/newsletter), which keeps subscribers in your own WordPress. Its email form then fills the footer's newsletter row and each Newsletter band you add from then on, with no setup; a footer you saved in the Site Editor before, or a band added before, keeps its RSS button until you place the plugin's form there. Run the plugin's short setup wizard to get its thank-you page and confirmation emails. Jetpack's Subscribe block works the same way. Without either, those spots offer your site's RSS feed. Developers can supply any other form through the `unhurried_newsletter_block` filter.
 
 = How do I add Privacy, Terms and Returns pages? =
 
