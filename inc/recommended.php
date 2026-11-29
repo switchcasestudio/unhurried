@@ -2,11 +2,12 @@
 /**
  * Growth features: recommended plugins, the Unhurried Pro card, two notices.
  *
- * Rules (WordPress.org Themes Team, checked 2026-11-06): plugins must be
- * hosted on WordPress.org and installed by the user's own click; no tracking
- * or affiliate links in the admin; notices through admin_notices, dismissible;
- * nothing on the front end. Affiliate links live on switchcasestudio.com, and
- * the plugins card says so.
+ * Rules (WordPress.org Themes Team, checked 2026-11-06 and 2026-11-28):
+ * plugins must be hosted on WordPress.org and installed by the user's own
+ * click; no tracking or affiliate links in the admin; notices through
+ * admin_notices, dismissible; nothing on the front end. The theme has no
+ * affiliate link anywhere: its outside links (WordPress.org, unhurried.skin,
+ * switchcasestudio.com and Google Maps) carry no code (checked 2026-11-28).
  *
  * @package Unhurried
  * @author  Moses Atia Poston, Switch Case Studio
@@ -28,15 +29,35 @@ if ( ! defined( 'UNHURRIED_PLUGINS_VARIANT' ) ) {
 if ( ! defined( 'UNHURRIED_SHOW_REVIEWSCRIBE' ) ) {
 	define( 'UNHURRIED_SHOW_REVIEWSCRIBE', true );
 }
+// The product site, unhurried.skin (1.2.2). The addresses these replaced, on
+// switchcasestudio.com, answer with a permanent redirect to them.
 if ( ! defined( 'UNHURRIED_PRO_URL' ) ) {
-	define( 'UNHURRIED_PRO_URL', 'https://switchcasestudio.com/unhurried-pro/' );
+	define( 'UNHURRIED_PRO_URL', 'https://unhurried.skin/pro/' );
 }
 if ( ! defined( 'UNHURRIED_GUIDE_URL' ) ) {
-	define( 'UNHURRIED_GUIDE_URL', 'https://switchcasestudio.com/unhurried/guide/' );
+	define( 'UNHURRIED_GUIDE_URL', 'https://unhurried.skin/wordpress/guide/' );
 }
 if ( ! defined( 'UNHURRIED_REVIEW_URL' ) ) {
 	define( 'UNHURRIED_REVIEW_URL', 'https://wordpress.org/support/theme/unhurried/reviews/#new-post' );
 }
+
+if ( ! function_exists( 'unhurried_guide_url' ) ) :
+	/**
+	 * Address of the setup guide, or of one of its sections.
+	 *
+	 * The guide is one page with an anchor per section: install, homepage
+	 * (the setup checklist), patterns, styles, plugins, pro and help. A site
+	 * may define UNHURRIED_GUIDE_URL in wp-config.php to point elsewhere.
+	 *
+	 * @since 1.2.2
+	 * @param string $section A section's id, or empty for the top of the guide.
+	 * @return string Not escaped.
+	 */
+	function unhurried_guide_url( $section = '' ) {
+		$section = sanitize_key( (string) $section );
+		return (string) UNHURRIED_GUIDE_URL . ( '' === $section ? '' : '#' . $section );
+	}
+endif;
 
 if ( ! function_exists( 'unhurried_recommended_plugins' ) ) :
 	/**
