@@ -274,6 +274,7 @@ if ( ! function_exists( 'unhurried_setup_steps' ) ) :
 				),
 			);
 		};
+
 		$home_page    = (bool) unhurried_page_exists( 'home' );
 		$journal_page = (bool) unhurried_page_exists( 'journal' );
 
