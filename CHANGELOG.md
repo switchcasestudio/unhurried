@@ -2,7 +2,7 @@
 
 All notable changes to the free Unhurried theme.
 
-## 1.2.3 (unreleased)
+## 1.2.3 (2026-11-29)
 
 Coming from 1.2.1, an update to 1.2.3 also brings everything under 1.2.2.
 
@@ -26,7 +26,7 @@ Coming from 1.2.1, an update to 1.2.3 also brings everything under 1.2.2.
 - **Newsletter's own page shows its fields.** The plugin draws them #F4F4F4 with no edge, 1.00:1 against the default paper. On its /newsletter/ page, and wherever its standard form appears, the fields take the theme's field look with an edge of Contrast 2 mixed 75% into Base: 3.34:1 at the least (Mist), over 5:1 in the dark looks, in all 20 looks. The label and the Subscribe button follow the theme. The footer's and the band's form are not touched.
 - **Words.** The readme's install steps say the checklist has a button for each step still to do (it said one per step); its 1.2.2 history line says which pages count (published, scheduled, private, pending review or a draft; a page in the trash does not); the Newsletter answer says the plugin makes its own Newsletter page when it is activated and that its welcome wizard is not needed (its step about widgets ends on an error page with a block theme); the forms answer and the plugins card no longer ask to install plugins before making pages.
 
-## 1.2.2 (2026-11-29)
+## 1.2.2 (not released on its own; part of 1.2.3)
 
 - **The setup guide, everywhere a site owner looks.** Appearance > About Unhurried opens with Read the setup guide (a primary button and a line on what it covers); each checklist step links to its section of the guide in words that say what is there (`guide` in `unhurried_setup_steps()`: section and label); Good to know links the guide's patterns and looks; the setup notice, the readme (Description, Installation, a FAQ entry, the forms answer), style.css's Description (without an address) and README.md point to it. Plain links in the same tab, like the theme's other outside links; nothing is fetched.
 - **The guide and the Pro page are on unhurried.skin.** `UNHURRIED_GUIDE_URL` is https://unhurried.skin/wordpress/guide/ (was https://switchcasestudio.com/unhurried/guide/) and `UNHURRIED_PRO_URL` is https://unhurried.skin/pro/ (was https://switchcasestudio.com/unhurried-pro/); the old addresses answer with a permanent redirect. `unhurried_guide_url( $section )` (new) adds a section's anchor: install, homepage, patterns, styles, plugins, pro or help. Unhurried Pro 1.4.1 keeps its own guide address (`UNHURRIED_PRO_GUIDE_URL`), so it is unchanged on 1.2.2.
