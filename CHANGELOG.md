@@ -2,6 +2,10 @@
 
 All notable changes to the free Unhurried theme.
 
+## 1.2.4 (unreleased)
+
+- **A hero without its photograph is one solid color.** An owner who cleared the picture from a hero's Cover (the archive head, say, to have a plain band behind a category's title) got light words on a pale wash: the frame's shade, made to lie over a photograph, was drawn over nothing, and the Cover's own overlay color was put away whatever the frame held. Now the shade and the put-away color apply only where the frame holds a picture or a video (`.unhurried-hero-photo__stage:has(…)`, `style.css`). Without one the frame takes the Cover's overlay color at full strength, so the color chosen in the editor is the color shown, or the shade's Ink where the Cover names none. Every hero on a photograph gains this (the type heroes, the page head with breadcrumbs, Topics, the posts page, archives, search, page not found); a frame with its picture looks as it did. A browser without `:has()` keeps the 1.2.3 behavior.
+
 ## 1.2.3 (2026-11-29)
 
 Coming from 1.2.1, an update to 1.2.3 also brings everything under 1.2.2.

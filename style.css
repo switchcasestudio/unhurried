@@ -1393,8 +1393,14 @@ figure.unhurried-frame:not(.unhurried-arch *):has(a:focus-visible) { outline: 2p
 	background:
 		linear-gradient(90deg, rgba(22, 20, 15, .84) 0%, rgba(22, 20, 15, .6) 45%, rgba(22, 20, 15, .18) 80%),
 		linear-gradient(to top, rgba(22, 20, 15, .6), rgba(22, 20, 15, 0) 65%);
-	background-color: transparent !important;
 	opacity: 1 !important;
+}
+/* Over a picture the shade is all there is: the Cover's own overlay color is
+   put away (!important: a preset color's class is !important, a custom one
+   is inline). A browser without :has() does so for every frame, as 1.2.3 did. */
+.unhurried-hero-photo__stage:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background)) > .wp-block-cover__background.wp-block-cover__background { background-color: transparent !important; }
+@supports not selector(:has(*)) {
+	.unhurried-hero-photo__stage > .wp-block-cover__background.wp-block-cover__background { background-color: transparent !important; }
 }
 /* Core sizes a positioned cover's content to fit; this one spans the frame. */
 .unhurried-hero-photo__stage > .wp-block-cover__inner-container { width: 100% !important; max-width: none !important; }
@@ -1437,6 +1443,13 @@ figure.unhurried-frame:not(.unhurried-arch *):has(a:focus-visible) { outline: 2p
 		linear-gradient(rgba(22, 20, 15, .52), rgba(22, 20, 15, .52)),
 		linear-gradient(to top, rgba(22, 20, 15, .6), rgba(22, 20, 15, 0) 60%);
 }
+/* Without a picture (the owner cleared it from the Cover; 1.2.4) the frame is
+   one solid color: the Cover's own overlay color at full strength, with no
+   shade over it, or the shade's Ink where the Cover names no color.
+   !important: the shades above are set at several widths and directions, and
+   none of them applies here. */
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background))) { background-color: rgb(22, 20, 15); }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background))) > .wp-block-cover__background.wp-block-cover__background { background-image: none !important; }
 
 /* ─── Footer: search, topic and latest-post lists on Ink ─────────────────── */
 .unhurried-footer .unhurried-footer-list { list-style: none; margin-inline: 0; margin-bottom: 0; padding: 0; display: grid; gap: .55rem; }
