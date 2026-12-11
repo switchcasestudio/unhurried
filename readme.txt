@@ -52,6 +52,10 @@ Both ways, with the words each screen shows, are in the setup guide: installing 
 
 Yes: https://unhurried.skin/wordpress/guide/ takes you from installing the theme to a finished site, with the setup checklist page by page, the patterns, the 20 looks and the plugins that fit. Appearance > About Unhurried links to it, and each checklist step links to its part of the guide.
 
+= Where do I ask for help or suggest something? =
+
+Stuck on something, or have an idea for Unhurried? Write to hello@switchcasestudio.com. Problems, questions and suggestions are all welcome, and every message is read. Appearance > About Unhurried gives the same address.
+
 = Does the theme include a contact or booking form? =
 
 Forms are plugin territory, so the theme works with the free ones you already know. With Contact Form 7 or WPForms Lite active, the Contact page's card shows your first form in place of its Email us button, whether the page was made before the form or after, and the fields and button take on the theme's look. A card that already holds a form you put there keeps just that one, without the Email us button; an Email us button you changed stays as you made it. A form you put outside the card, in the other column or through a synced pattern, is not seen, so the card may show a second one: remove the Email us button or the extra form by hand. A login form inside the card counts as a form. Contact Form 7 makes a form the first time it is activated, and not again once that form is deleted; WPForms Lite starts with none, so make one (WPForms > Add New Form). Fields from any other form plugin are styled too; place its block in the card. Developers can supply a form through the `unhurried_contact_form_block` filter. The setup guide's plugins section, https://unhurried.skin/wordpress/guide/#plugins, covers both plugins.

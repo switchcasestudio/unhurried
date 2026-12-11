@@ -55,6 +55,8 @@ if ( ! function_exists( 'unhurried_about_styles' ) ) :
 .unhurried-about .ua-hero p { font-size: 15px; max-width: 60ch; margin: 0; color: #3b3830; }
 .unhurried-about .ua-hero .ua-hero-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; max-width: none; margin-top: 22px; }
 .unhurried-about .ua-hero .ua-hero-guide span { max-width: 56ch; font-size: 14px; }
+.unhurried-about .ua-hero .ua-hero-help { margin-top: 16px; font-size: 14px; }
+.unhurried-about .ua-hero .ua-hero-help a { color: #16140F; text-decoration: underline; }
 .unhurried-about .ua-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 .unhurried-about .ua-card { background: #F6F4EF; border: 1px solid #D8D5CE; border-radius: 20px; padding: 24px 26px; }
 .unhurried-about .ua-card h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; margin: 0 0 14px; color: #5A564E; }
@@ -126,6 +128,7 @@ if ( ! function_exists( 'unhurried_about_screen' ) ) :
 	 * Renders the About Unhurried screen.
 	 *
 	 * @since 1.0.0
+	 * @since 1.2.4 The hero says where to write with a problem or an idea.
 	 * @return void
 	 */
 	function unhurried_about_screen() {
@@ -144,6 +147,15 @@ if ( ! function_exists( 'unhurried_about_screen' ) ) :
 				<p class="ua-hero-guide">
 					<a class="button button-primary button-hero" href="<?php echo esc_url( unhurried_guide_url() ); ?>"><?php esc_html_e( 'Read the setup guide', 'unhurried' ); ?></a>
 					<span><?php esc_html_e( 'Every step from installing to a finished site: the checklist, the patterns, the 20 looks and the plugins that fit.', 'unhurried' ); ?></span>
+				</p>
+				<p class="ua-hero-help">
+					<?php
+					printf(
+						/* translators: %s: The studio's email address, as a link. */
+						esc_html__( 'Stuck on something, or have an idea for Unhurried? Write to %s. Problems, questions and suggestions are all welcome, and every message is read.', 'unhurried' ),
+						'<a href="' . esc_url( 'mailto:hello@switchcasestudio.com' ) . '">hello@switchcasestudio.com</a>'
+					);
+					?>
 				</p>
 			</div>
 			<hr class="wp-header-end">
