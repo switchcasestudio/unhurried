@@ -132,6 +132,8 @@
 	:is(.unhurried-journal-search, .unhurried-footer-search) .wp-block-search__inside-wrapper { transition: border-color var(--uh-dur-quick) var(--uh-ease-out), box-shadow var(--uh-dur-quick) var(--uh-ease-out); }
 	:is(.unhurried-journal-search, .unhurried-footer-search) .wp-block-search__inside-wrapper:hover { border-color: currentColor; }
 	.unhurried-hero-photo__stage .unhurried-journal-search .wp-block-search__inside-wrapper:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--wp--preset--color--base) 55%, transparent); }
+	/* In a hero without its picture the pill is Bone or Ink (style.css, 1.2.4): the halo takes its color. */
+	.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) .unhurried-journal-search .wp-block-search__inside-wrapper:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--uh-hero-pill) 55%, transparent); }
 	/* An accordion on Glass keeps its light text, so its question underlines. */
 	.is-style-glass .wp-block-details summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
 	/* A step's numeral takes the accent; a table row and an hours row light up. */

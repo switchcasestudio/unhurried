@@ -1397,8 +1397,10 @@ figure.unhurried-frame:not(.unhurried-arch *):has(a:focus-visible) { outline: 2p
 }
 /* Over a picture the shade is all there is: the Cover's own overlay color is
    put away (!important: a preset color's class is !important, a custom one
-   is inline). A browser without :has() does so for every frame, as 1.2.3 did. */
-.unhurried-hero-photo__stage:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background)) > .wp-block-cover__background.wp-block-cover__background { background-color: transparent !important; }
+   is inline). A browser without :has() does so for every frame, as 1.2.3 did.
+   The picture is the Cover's own, or in a picture element (the theme's
+   photographs with a copy for phones held upright, functions.php). */
+.unhurried-hero-photo__stage:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background) > .wp-block-cover__background.wp-block-cover__background { background-color: transparent !important; }
 @supports not selector(:has(*)) {
 	.unhurried-hero-photo__stage > .wp-block-cover__background.wp-block-cover__background { background-color: transparent !important; }
 }
@@ -1444,12 +1446,85 @@ figure.unhurried-frame:not(.unhurried-arch *):has(a:focus-visible) { outline: 2p
 		linear-gradient(to top, rgba(22, 20, 15, .6), rgba(22, 20, 15, 0) 60%);
 }
 /* Without a picture (the owner cleared it from the Cover; 1.2.4) the frame is
-   one solid color: the Cover's own overlay color at full strength, with no
-   shade over it, or the shade's Ink where the Cover names no color.
-   !important: the shades above are set at several widths and directions, and
-   none of them applies here. */
-.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background))) { background-color: rgb(22, 20, 15); }
-.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background))) > .wp-block-cover__background.wp-block-cover__background { background-image: none !important; }
+   one solid band, drawn as WordPress judged it. When the picture goes, or an
+   overlay color or opacity is chosen, the editor picks white or black words
+   (black: the class is-light) from the overlay color at the overlay opacity
+   over white, the backdrop it assumes (compositeIsDark() in the Cover block,
+   WordPress 7.1; no color named counts as black; the test is the color's
+   brightness, (299 R + 587 G + 114 B) / 1000, under half of 255). The band
+   is drawn exactly so: the color under a white veil as strong as the color
+   is faint, which is that color at that opacity over white, in one layer
+   (a second layer under it showed at the rounded corners). The opacity is
+   read from the class WordPress gives it, in steps of ten. Where no color is
+   named and the words are white, the band is the shade's Ink instead.
+   !important: the shades above are set at several widths and directions
+   (and by Unhurried Pro's shop head), and none of them applies here; a
+   preset gradient's class carries it too. An overlay gradient is not drawn:
+   WordPress does not judge the words for one. */
+.unhurried-hero-photo__stage { --uh-veil: .5; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-0) { --uh-veil: 1; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-10) { --uh-veil: .9; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-20) { --uh-veil: .8; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-30) { --uh-veil: .7; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-40) { --uh-veil: .6; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-50) { --uh-veil: .5; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-60) { --uh-veil: .4; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-70) { --uh-veil: .3; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-80) { --uh-veil: .2; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-90) { --uh-veil: .1; }
+.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-background-dim-100) { --uh-veil: 0; }
+/* No color named, white words: the shade's Ink. */
+.unhurried-hero-photo__stage:not(.is-light):not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background, > .wp-block-cover__background:is([class*="-background-color"], [style*="background-color"]))) > .wp-block-cover__background.wp-block-cover__background { background-color: rgb(22, 20, 15) !important; background-image: none !important; }
+/* A color named, or black words: the color (WordPress's black where none is
+   named) under the veil. In a dark look assets/css/dark-covers.css paints a
+   Contrast overlay in the Base color; here the band is the color chosen, as
+   the editor shows it. */
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)):is(.is-light, :has(> .wp-block-cover__background:is([class*="-background-color"], [style*="background-color"]))) > .wp-block-cover__background.wp-block-cover__background { background-image: linear-gradient(rgb(255 255 255 / var(--uh-veil)), rgb(255 255 255 / var(--uh-veil))) !important; }
+.unhurried-hero-photo__stage.is-light:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) > .wp-block-cover__background.wp-block-cover__background:not([class*="-background-color"], [style*="background-color"]) { background-color: black !important; }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) > .wp-block-cover__background.has-contrast-background-color { background-color: var(--wp--preset--color--contrast) !important; }
+/* A color from the palette changes with the look, while the editor's
+   judgment is saved with the page: a band chosen light in a light look
+   turned dark in a dark one under the black words judged for it. So with a
+   palette color the words are judged again here, by the same test on the
+   color the look gives it (in the look where it was chosen, the editor's
+   answer). The pill and the focus ring follow. A custom color is the same in
+   every look and keeps the editor's judgment; so does a browser that cannot
+   read the test (the @supports names it whole: there the pill's colors would
+   not parse where they are used, and it would lose its fill and its ring). */
+@supports (color: rgb(from color-mix(in srgb, red calc(100% - .5 * 100%), white) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) 0 0)) {
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-base-background-color) { --uh-band-color: var(--wp--preset--color--base); }
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-base-2-background-color) { --uh-band-color: var(--wp--preset--color--base-2); }
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-ground-background-color) { --uh-band-color: var(--wp--preset--color--ground); }
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-contrast-background-color) { --uh-band-color: var(--wp--preset--color--contrast); }
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-contrast-2-background-color) { --uh-band-color: var(--wp--preset--color--contrast-2); }
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-accent-background-color) { --uh-band-color: var(--wp--preset--color--accent); }
+	.unhurried-hero-photo__stage:has(> .wp-block-cover__background.has-hairline-background-color) { --uh-band-color: var(--wp--preset--color--hairline); }
+	.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)):has(> .wp-block-cover__background:is(.has-base-background-color, .has-base-2-background-color, .has-ground-background-color, .has-contrast-background-color, .has-contrast-2-background-color, .has-accent-background-color, .has-hairline-background-color)) {
+		--uh-band: color-mix(in srgb, var(--uh-band-color) calc(100% - var(--uh-veil) * 100%), white);
+		--uh-focus: rgb(from var(--uh-band) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)));
+		--uh-focus-in: rgb(from var(--uh-band) calc(255 - 255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(255 - 255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(255 - 255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)));
+		--uh-hero-pill: rgb(from var(--uh-band) calc(22 + 224 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(20 + 224 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(15 + 224 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)));
+		--uh-hero-pill-ink: rgb(from var(--uh-band) calc(246 - 224 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(244 - 224 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(239 - 224 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)));
+	}
+	.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)):not(.has-text-color):has(> .wp-block-cover__background:is(.has-base-background-color, .has-base-2-background-color, .has-ground-background-color, .has-contrast-background-color, .has-contrast-2-background-color, .has-accent-background-color, .has-hairline-background-color)) { color: rgb(from var(--uh-band) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1)) calc(255 * clamp(0, (127.5 - (.299 * r + .587 * g + .114 * b)) * 1000, 1))); }
+}
+/* On such a band the words judged are the floor: ledes, excerpts,
+   descriptions and the breadcrumbs' dividers stand at full strength (at 84%,
+   white on a mid-tone band fell under 4.5:1). On the Ink band they keep 84%. */
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)):is(.is-light, :has(> .wp-block-cover__background:is([class*="-background-color"], [style*="background-color"]))) :is(p:not(.is-style-eyebrow), .wp-block-post-excerpt, .wp-block-term-description) { color: inherit; }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)):is(.is-light, :has(> .wp-block-cover__background:is([class*="-background-color"], [style*="background-color"]))) .wp-block-breadcrumbs li:not(:last-child)::after { opacity: 1; }
+/* Buttons and the search pill keep a ground of their own on the band: Bone
+   with Ink words where the words are white, Ink with Bone words where they
+   are black. Fixed colors, not the look's: the band's lightness is judged,
+   not set by the look, and the editor, which has no dark-covers.css, shows
+   the same pill. A text link keeps its color under the pointer. */
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) { --uh-hero-pill: rgb(246, 244, 239); --uh-hero-pill-ink: rgb(22, 20, 15); }
+.unhurried-hero-photo__stage.is-light:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) { --uh-hero-pill: rgb(22, 20, 15); --uh-hero-pill-ink: rgb(246, 244, 239); }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) .wp-block-button:not(.is-style-text-link) > .wp-block-button__link { background-color: var(--uh-hero-pill); color: var(--uh-hero-pill-ink); }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) .wp-block-button.is-style-text-link > .wp-block-button__link:hover { color: inherit; }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) .unhurried-journal-search .wp-block-search__inside-wrapper { background: var(--uh-hero-pill); }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) .unhurried-journal-search .wp-block-search__input { color: var(--uh-hero-pill-ink); }
+.unhurried-hero-photo__stage:not(:has(> :is(.wp-block-cover__image-background, .wp-block-cover__video-background, .wp-block-cover__embed-background), > picture > .wp-block-cover__image-background)) .unhurried-journal-search .wp-block-search__button { background: var(--uh-hero-pill-ink); color: var(--uh-hero-pill); --uh-focus: var(--uh-hero-pill-ink); --uh-focus-in: var(--uh-hero-pill); }
 
 /* ─── Footer: search, topic and latest-post lists on Ink ─────────────────── */
 .unhurried-footer .unhurried-footer-list { list-style: none; margin-inline: 0; margin-bottom: 0; padding: 0; display: grid; gap: .55rem; }
