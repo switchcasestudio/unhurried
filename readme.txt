@@ -3,7 +3,7 @@ Contributors: switchcasestudio
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,11 @@ Without a plugin:
 The map comes from Google: visitors' browsers load it from google.com only once they scroll within about a screen of it, and only on pages that show it. Mention Google Maps in your privacy policy.
 
 == Changelog ==
+
+= 1.2.4 =
+* A hero without its photograph is one solid band. Clear the picture from a hero (Replace > Reset), such as the one at the top of a category, and the band is Ink, or the overlay color you choose at the opacity you choose. WordPress picks black or white words for it, and the buttons and the search field follow. Heroes with a picture look as they did.
+* Some bright colors at high opacity, such as Terracotta at 90% or 100%, get white words that are harder to read. Choose a lower opacity or another color there.
+* Appearance > About Unhurried and this readme say where to write with a problem, a question or an idea.
 
 = 1.2.3 =
 * Coming from 1.2.1: this update also brings everything listed under 1.2.2 below.
